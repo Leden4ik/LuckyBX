@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Systems · LuckyBX</title>
+<meta name="description" content="A full installation has been tested on these systems: Debian 12 and 13; Ubuntu 22.04 and 24.04; AlmaLinux 9 and 10; Rocky Linux 9; CentOS Stream 10. Rocky Linux">
+<link rel="alternate" hreflang="ru" href="../systems.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="" data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../systems.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Start</div><a href="why.html">Why another script</a><a href="systems.html" class="on" aria-current="page">Systems</a><a href="compare.html">How it differs from BitrixVM</a><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="menu.html">Menu</a><a href="checklist.html">Before launch</a><div class="group">Sites</div><a href="site-new.html">New site</a><a href="site-options.html">Site options</a><a href="cert.html">Certificates</a><a href="mail.html">Site mail</a><a href="cache.html">Cache</a><a href="search.html">Search</a><a href="multisite.html">Several sites on one core</a><a href="import.html">Moving a site from another server</a><a href="clone.html">Copy of a site</a><a href="site-remove.html">Disable a site</a><div class="group">Server</div><a href="components.html">Server components</a><a href="php.html">PHP</a><a href="database.html">Database</a><a href="nginx.html">Your own nginx rules</a><a href="push.html">Push server</a><a href="tuning.html">Autotuning</a><a href="services.html">Services and server</a><div class="group">Reliability</div><a href="backup.html">Backups</a><a href="security.html">Security</a><a href="monitoring.html">Check and notifications</a><a href="updates.html">Updates</a><div class="group">Reference</div><a href="problems.html">If a site does not open</a><a href="files.html">Where things are</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav><div class="ver">Version 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Start</div>
+<h1>Systems</h1>
+<h2 id="tested-on">Tested on<a class="anchor" href="#tested-on" aria-label="Link to this section">#</a></h2>
+<p>A full installation has been tested on these systems:</p>
+<ul><li>Debian 12 and 13;</li><li>Ubuntu 22.04 and 24.04;</li><li>AlmaLinux 9 and 10;</li><li>Rocky Linux 9;</li><li>CentOS Stream 10.</li></ul>
+<p>Rocky Linux 10, CentOS Stream 9, Oracle Linux and RHEL 9 and 10 are accepted by the installer with a warning: installation on them has not been tested.</p>
+<h2 id="what-gets-installed">What gets installed<a class="anchor" href="#what-gets-installed" aria-label="Link to this section">#</a></h2>
+<ul><li>nginx from the nginx.org repository.</li><li>PHP: from the Sury repository on Debian and Ubuntu, from the Remi repository on AlmaLinux and similar.</li><li>MariaDB 11.8 or Percona Server 8.4.</li><li>Redis. On AlmaLinux 10 and CentOS Stream 10 it is Valkey instead, which makes no difference to a site.</li><li>PHP 8.6 is not offered on Ubuntu yet, the reason is on the <a href="php.html">PHP</a> page.</li></ul>
+<h2 id="how-they-differ">How they differ<a class="anchor" href="#how-they-differ" aria-label="Link to this section">#</a></h2>
+<p>Commands and site folders are the same everywhere. Only the inside differs:</p>
+<ul><li>firewall: ufw on Debian and Ubuntu, firewalld on AlmaLinux and similar;</li><li>PHP settings: <code>/etc/php/8.4</code> on Debian and Ubuntu, <code>/etc/opt/remi/php84</code> on AlmaLinux and similar.</li></ul>
+<h2 id="selinux">SELinux<a class="anchor" href="#selinux" aria-label="Link to this section">#</a></h2>
+<p>It comes with AlmaLinux, Rocky and CentOS. The strict mode (enforcing) is not supported yet. The installer offers to switch it to permissive: denials are written to the log but not enforced. More on the <a href="install.html#selinux">Installation</a> page.</p>
+<h2 id="will-not-work">Will not work<a class="anchor" href="#will-not-work" aria-label="Link to this section">#</a></h2>
+<ul><li>Debian 11, Ubuntu 20.04, CentOS 7 and 8 and anything older.</li><li>A server that already has BitrixVM. Take a clean one and <a href="import.html">move</a> the site to it.</li></ul>
+
+<div class="pn"><a href="why.html"><small>Back</small>Why another script</a><a class="next" href="compare.html"><small>Next</small>How it differs from BitrixVM</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#tested-on">Tested on</a><a href="#what-gets-installed">What gets installed</a><a href="#how-they-differ">How they differ</a><a href="#selinux">SELinux</a><a href="#will-not-work">Will not work</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../app.js" defer></script>
+</body>
+</html>

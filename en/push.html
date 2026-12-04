@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Push server · LuckyBX</title>
+<meta name="description" content="Chats, calls, notifications and counters need it: a new message appears at once, without reloading the page.">
+<link rel="alternate" hreflang="ru" href="../push.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="" data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../push.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Start</div><a href="why.html">Why another script</a><a href="systems.html">Systems</a><a href="compare.html">How it differs from BitrixVM</a><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="menu.html">Menu</a><a href="checklist.html">Before launch</a><div class="group">Sites</div><a href="site-new.html">New site</a><a href="site-options.html">Site options</a><a href="cert.html">Certificates</a><a href="mail.html">Site mail</a><a href="cache.html">Cache</a><a href="search.html">Search</a><a href="multisite.html">Several sites on one core</a><a href="import.html">Moving a site from another server</a><a href="clone.html">Copy of a site</a><a href="site-remove.html">Disable a site</a><div class="group">Server</div><a href="components.html">Server components</a><a href="php.html">PHP</a><a href="database.html">Database</a><a href="nginx.html">Your own nginx rules</a><a href="push.html" class="on" aria-current="page">Push server</a><a href="tuning.html">Autotuning</a><a href="services.html">Services and server</a><div class="group">Reliability</div><a href="backup.html">Backups</a><a href="security.html">Security</a><a href="monitoring.html">Check and notifications</a><a href="updates.html">Updates</a><div class="group">Reference</div><a href="problems.html">If a site does not open</a><a href="files.html">Where things are</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav><div class="ver">Version 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Server</div>
+<h1>Push server</h1>
+<p>Chats, calls, notifications and counters need it: a new message appears at once, without reloading the page.</p>
+<h2 id="turn-it-on">Turn it on<a class="anchor" href="#turn-it-on" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx comp push on
+luckybx site finish shop.example.com</code></pre></div>
+<p>The first command installs the push server, the second connects the site to it. If push was turned on at installation, <code>site finish</code> after the Bitrix wizard connects it by itself.</p>
+<h2 id="check">Check<a class="anchor" href="#check" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx service</code></pre></div>
+<p>Both push services must be running: subscribe (sub) and publish (pub). Bitrix has a &quot;System check&quot;, and it has a line about push too.</p>
+<h2 id="restart">Restart<a class="anchor" href="#restart" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx service restart push</code></pre></div>
+<h2 id="turn-it-off">Turn it off<a class="anchor" href="#turn-it-off" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx comp push off</code></pre></div>
+<p>The sites stop using it by themselves first.</p>
+<h2 id="good-to-know">Good to know<a class="anchor" href="#good-to-know" aria-label="Link to this section">#</a></h2>
+<ul><li>No ports need to be opened. Everything goes through the normal site address.</li><li>If there is another proxy in front of the server, it must let websocket through.</li></ul>
+
+<div class="pn"><a href="nginx.html"><small>Back</small>Your own nginx rules</a><a class="next" href="tuning.html"><small>Next</small>Autotuning</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#turn-it-on">Turn it on</a><a href="#check">Check</a><a href="#restart">Restart</a><a href="#turn-it-off">Turn it off</a><a href="#good-to-know">Good to know</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Системы · LuckyBX</title>
+<meta name="description" content="Полная установка проверена на этих системах: Debian 12 и 13; Ubuntu 22.04 и 24.04; AlmaLinux 9 и 10; Rocky Linux 9; CentOS Stream 10. Rocky Linux 10, CentOS Str">
+<link rel="alternate" hreflang="en" href="en/systems.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="" data-copy="Копировать" data-copied="Готово" data-none="Ничего не нашлось">
+<header class="top">
+<button type="button" class="burger" aria-label="Разделы" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Установка</a><a href="quickstart.html">Быстрый старт</a><a href="commands.html">Команды</a><a href="faq.html">Вопросы и решения</a></nav>
+<button type="button" class="find"><span>Поиск</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="en/systems.html" hreflang="en" lang="en">English</a>
+<button type="button" class="theme" aria-label="Светлая или тёмная тема"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Начало</div><a href="why.html">Зачем ещё один скрипт</a><a href="systems.html" class="on" aria-current="page">Системы</a><a href="compare.html">Чем отличается от BitrixVM</a><a href="install.html">Установка</a><a href="quickstart.html">Быстрый старт</a><a href="menu.html">Меню</a><a href="checklist.html">Перед запуском</a><div class="group">Сайты</div><a href="site-new.html">Новый сайт</a><a href="site-options.html">Опции сайта</a><a href="cert.html">Сертификаты</a><a href="mail.html">Почта сайта</a><a href="cache.html">Кеш</a><a href="search.html">Поиск</a><a href="multisite.html">Несколько сайтов на одном ядре</a><a href="import.html">Перенос с другого сервера</a><a href="clone.html">Копия сайта</a><a href="site-remove.html">Отключить сайт</a><div class="group">Сервер</div><a href="components.html">Компоненты сервера</a><a href="php.html">PHP</a><a href="database.html">База данных</a><a href="nginx.html">Свои правила nginx</a><a href="push.html">Push-сервер</a><a href="tuning.html">Автонастройка</a><a href="services.html">Службы и сервер</a><div class="group">Надёжность</div><a href="backup.html">Резервные копии</a><a href="security.html">Защита</a><a href="monitoring.html">Проверка и уведомления</a><a href="updates.html">Обновления</a><div class="group">Справка</div><a href="problems.html">Если сайт не открывается</a><a href="files.html">Где что лежит</a><a href="commands.html">Команды</a><a href="faq.html">Вопросы и решения</a></nav><div class="ver">Версия 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Начало</div>
+<h1>Системы</h1>
+<h2 id="на-чём-проверено">На чём проверено<a class="anchor" href="#на-чём-проверено" aria-label="Ссылка на раздел">#</a></h2>
+<p>Полная установка проверена на этих системах:</p>
+<ul><li>Debian 12 и 13;</li><li>Ubuntu 22.04 и 24.04;</li><li>AlmaLinux 9 и 10;</li><li>Rocky Linux 9;</li><li>CentOS Stream 10.</li></ul>
+<p>Rocky Linux 10, CentOS Stream 9, Oracle Linux и RHEL 9 и 10 установщик принимает с предупреждением: на них установка не проверялась.</p>
+<h2 id="что-ставится">Что ставится<a class="anchor" href="#что-ставится" aria-label="Ссылка на раздел">#</a></h2>
+<ul><li>nginx из репозитория nginx.org.</li><li>PHP: на Debian и Ubuntu из репозитория Sury, на AlmaLinux и похожих из репозитория Remi.</li><li>MariaDB 11.8 или Percona Server 8.4.</li><li>Redis. На AlmaLinux 10 и CentOS Stream 10 вместо него Valkey, для сайта разницы нет.</li><li>PHP 8.6 на Ubuntu пока не предлагается, почему так, написано на странице <a href="php.html">PHP</a>.</li></ul>
+<h2 id="чем-отличаются">Чем отличаются<a class="anchor" href="#чем-отличаются" aria-label="Ссылка на раздел">#</a></h2>
+<p>Команды и каталоги сайтов везде одинаковые. Разное только внутри:</p>
+<ul><li>файрвол: ufw на Debian и Ubuntu, firewalld на AlmaLinux и похожих;</li><li>настройки PHP: <code>/etc/php/8.4</code> на Debian и Ubuntu, <code>/etc/opt/remi/php84</code> на AlmaLinux и похожих.</li></ul>
+<h2 id="selinux">SELinux<a class="anchor" href="#selinux" aria-label="Ссылка на раздел">#</a></h2>
+<p>Он бывает на AlmaLinux, Rocky и CentOS. Строгий режим (enforcing) пока не поддерживается. Установщик предложит перевести его в мягкий (permissive): запреты записываются в журнал, но не действуют. Подробнее на странице <a href="install.html#selinux">Установка</a>.</p>
+<h2 id="не-подойдёт">Не подойдёт<a class="anchor" href="#не-подойдёт" aria-label="Ссылка на раздел">#</a></h2>
+<ul><li>Debian 11, Ubuntu 20.04, CentOS 7 и 8 и всё, что старше.</li><li>Сервер, где уже стоит BitrixVM. Возьмите чистый и <a href="import.html">перенесите</a> сайт на него.</li></ul>
+
+<div class="pn"><a href="why.html"><small>Назад</small>Зачем ещё один скрипт</a><a class="next" href="compare.html"><small>Дальше</small>Чем отличается от BitrixVM</a></div>
+</article>
+<nav class="toc"><div class="group">На этой странице</div><a href="#на-чём-проверено">На чём проверено</a><a href="#что-ставится">Что ставится</a><a href="#чем-отличаются">Чем отличаются</a><a href="#selinux">SELinux</a><a href="#не-подойдёт">Не подойдёт</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="Что найти" autocomplete="off" aria-label="Поиск по документации"><button aria-label="Закрыть">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

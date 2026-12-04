@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search · LuckyBX</title>
+<meta name="description" content="Site search can work in one of four ways. It is chosen for each site separately.">
+<link rel="alternate" hreflang="ru" href="../search.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="" data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../search.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Start</div><a href="why.html">Why another script</a><a href="systems.html">Systems</a><a href="compare.html">How it differs from BitrixVM</a><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="menu.html">Menu</a><a href="checklist.html">Before launch</a><div class="group">Sites</div><a href="site-new.html">New site</a><a href="site-options.html">Site options</a><a href="cert.html">Certificates</a><a href="mail.html">Site mail</a><a href="cache.html">Cache</a><a href="search.html" class="on" aria-current="page">Search</a><a href="multisite.html">Several sites on one core</a><a href="import.html">Moving a site from another server</a><a href="clone.html">Copy of a site</a><a href="site-remove.html">Disable a site</a><div class="group">Server</div><a href="components.html">Server components</a><a href="php.html">PHP</a><a href="database.html">Database</a><a href="nginx.html">Your own nginx rules</a><a href="push.html">Push server</a><a href="tuning.html">Autotuning</a><a href="services.html">Services and server</a><div class="group">Reliability</div><a href="backup.html">Backups</a><a href="security.html">Security</a><a href="monitoring.html">Check and notifications</a><a href="updates.html">Updates</a><div class="group">Reference</div><a href="problems.html">If a site does not open</a><a href="files.html">Where things are</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav><div class="ver">Version 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Sites</div>
+<h1>Search</h1>
+<p>Site search can work in one of four ways. It is chosen for each site separately.</p>
+<h2 id="which-one-to-pick">Which one to pick<a class="anchor" href="#which-one-to-pick" aria-label="Link to this section">#</a></h2>
+<ul><li><code>bitrix</code>: built-in. Works right away, no separate program is needed.</li><li><code>mysql</code>: search by the database itself. No separate program is needed either.</li><li><code>sphinx</code>: a separate program. Works on a server with 2 GB of memory.</li><li><code>opensearch</code>: a separate search server. Takes about 800 MB of memory, so it needs a server with 4 GB or more.</li></ul>
+<p>All four find words in different forms: a query for «договор» (contract) also finds «договоры» (contracts).</p>
+<h2 id="what-sphinx-and-opensearch-can-do">What Sphinx and OpenSearch can do<a class="anchor" href="#what-sphinx-and-opensearch-can-do" aria-label="Link to this section">#</a></h2>
+<p>LuckyBX installs its own settings for them. With these settings they find:</p>
+<ul><li>part of a word: «холодил» for «холодильник» (fridge), «мешалка» for «бетономешалка» (concrete mixer);</li><li>article numbers however they are written: GA-B509 and gab509, 5W-40 and 5w40, 205/55 R16 and 205/55R16, 160x200 with a Latin or a Cyrillic x;</li><li>a piece of an article number: «b509» finds GA-B509CLWL;</li><li>words with «е» instead of «ё»;</li><li>brands written in Russian: «айфон», «самсунг», «макита»;</li><li>products for the query «купить холодильник» (buy a fridge): the word «купить» is skipped;</li><li>what was typed in the wrong keyboard layout: «cnjk» instead of «стол», «ки37» instead of rb37.</li></ul>
+<p>Sphinx also finds forms with a different root: the word «человек» (person) finds «люди» (people). OpenSearch also shows items where only some of the query words were found, but ranks them lower.</p>
+<p>Bitrix can fix the keyboard layout itself, but it sometimes spoils article numbers when doing so: it turns rb37 into ки37. Sphinx and OpenSearch understand such queries anyway.</p>
+<h2 id="your-own-synonyms-and-skipped-words">Your own synonyms and skipped words<a class="anchor" href="#your-own-synonyms-and-skipped-words" aria-label="Link to this section">#</a></h2>
+<p>They are in two files shared by all sites on the server:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>/etc/luckybx/search-synonyms.txt
+/etc/luckybx/search-stopwords.txt</code></pre></div>
+<p>In the first one, on the left is what people search for, on the right is what is written on the site:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>айфон, афон =&gt; iphone</code></pre></div>
+<p>Forms of a Russian word (айфона, айфону) are added automatically. The second file has words the search skips, one per line. LuckyBX updates do not change these files.</p>
+<p>After editing, rebuild the index, otherwise the changes do not take effect:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site search shop.example.com reindex</code></pre></div>
+<h2 id="switch">Switch<a class="anchor" href="#switch" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site search shop.example.com mysql</code></pre></div>
+<p>The search index is rebuilt. While it is being built, the site does not find everything. On a small site it takes seconds, on a big one it can take hours. The work runs in the background, the SSH window can be closed.</p>
+<h2 id="see-what-is-used-now">See what is used now<a class="anchor" href="#see-what-is-used-now" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site search shop.example.com</code></pre></div>
+<p>The command shows which search is chosen, how many entries are in the index, whether a rebuild is running and whether text is read from documents.</p>
+<h2 id="sphinx">Sphinx<a class="anchor" href="#sphinx" aria-label="Link to this section">#</a></h2>
+<p>Sphinx 3 is downloaded from <a href="https://sphinxsearch.com/downloads/current/">sphinxsearch.com</a> when it is turned on and is distributed on the terms of Sphinx Technologies, it is not part of LuckyBX.</p>
+<p>First turn it on for the server, then for the site:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx comp sphinx on
+luckybx site search shop.example.com sphinx</code></pre></div>
+<p>Bitrix works with Sphinx by itself, no extra modules are needed. The program is reachable only from the server itself, each site has its own index. With 50 thousand entries Sphinx took about 190 MB of memory and 210 MB on disk, a normal query ran in 13 thousandths of a second, a search by part of a word in 50.</p>
+<p>While Sphinx is not running, Bitrix cannot save any item that goes into search. So after a crash the server brings Sphinx back up by itself in a couple of seconds. If that fails, a minute later all sites with Sphinx switch to the built-in search, and you get a <a href="monitoring.html">notification</a>. For the same reason do not stop Sphinx by hand, turn it off like this:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx comp sphinx off</code></pre></div>
+<p>The sites then switch to the built-in search first.</p>
+<p>A full index rebuild goes into a new table, and the old one is deleted afterwards. Other sites do not notice it.</p>
+<p>After restoring a site from a backup, rebuild the index: the backup does not have it.</p>
+<h2 id="opensearch">OpenSearch<a class="anchor" href="#opensearch" aria-label="Link to this section">#</a></h2>
+<p>First turn it on for the server, then for the site:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx comp search on
+luckybx site search shop.example.com opensearch</code></pre></div>
+<p>OpenSearch is reachable only from the server itself. Each site has its own user and does not see other sites' data. If OpenSearch is turned off for the server, the sites switch to the built-in search by themselves first.</p>
+<p>The LuckyBX settings are stored in OpenSearch itself, Bitrix files are not changed. If Bitrix updates its part, <code>luckybx check</code> asks you to rebuild the index.</p>
+<p>If a site moved to OpenSearch before these settings appeared, rebuild the index too.</p>
+<p>New items get into search not at once but in about a minute: they are written by the Bitrix background queue. On the other hand, if OpenSearch is down, items are still saved and appear in search when it comes back. The site search itself shows an error during that time. The server brings a crashed OpenSearch back up by itself, usually within a minute.</p>
+<h2 id="if-the-site-was-on-sphinx-or-manticore">If the site was on Sphinx or Manticore<a class="anchor" href="#if-the-site-was-on-sphinx-or-manticore" aria-label="Link to this section">#</a></h2>
+<p>When <a href="import.html">moved</a> or cloned, a site with Sphinx switches to the built-in search. Later it can be put back on Sphinx as described above.</p>
+<p>LuckyBX has no Manticore: Bitrix does not recognize it, and the search module settings are not saved in the admin area.</p>
+<h2 id="if-search-does-not-find-something">If search does not find something<a class="anchor" href="#if-search-does-not-find-something" aria-label="Link to this section">#</a></h2>
+<p>Rebuild the index:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site search shop.example.com reindex</code></pre></div>
+<p>Or add only what has changed, which is faster:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site search shop.example.com reindex quick</code></pre></div>
+<p>Progress is written to the site's <code>logs/search.log</code>.</p>
+<h2 id="search-in-documents">Search in documents<a class="anchor" href="#search-in-documents" aria-label="Link to this section">#</a></h2>
+<p>For search inside Drive files the catdoc (doc, xls, ppt) and pdftotext (pdf) programs are installed. Bitrix reads docx and xlsx text by itself.</p>
+
+<div class="pn"><a href="cache.html"><small>Back</small>Cache</a><a class="next" href="multisite.html"><small>Next</small>Several sites on one core</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#which-one-to-pick">Which one to pick</a><a href="#what-sphinx-and-opensearch-can-do">What Sphinx and OpenSearch can do</a><a href="#your-own-synonyms-and-skipped-words">Your own synonyms and skipped words</a><a href="#switch">Switch</a><a href="#see-what-is-used-now">See what is used now</a><a href="#sphinx">Sphinx</a><a href="#opensearch">OpenSearch</a><a href="#if-the-site-was-on-sphinx-or-manticore">If the site was on Sphinx or Manticore</a><a href="#if-search-does-not-find-something">If search does not find something</a><a href="#search-in-documents">Search in documents</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../app.js" defer></script>
+</body>
+</html>

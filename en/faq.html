@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questions and answers · LuckyBX</title>
+<meta name="description" content="Check in this order: The domain and all its names point to this server. The DNS record may not have updated yet. Port 80 is open, at the hosting provider too. I">
+<link rel="alternate" hreflang="ru" href="../faq.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="" data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="commands.html">Commands</a><a href="faq.html" class="on">Questions and answers</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../faq.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Start</div><a href="why.html">Why another script</a><a href="systems.html">Systems</a><a href="compare.html">How it differs from BitrixVM</a><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="menu.html">Menu</a><a href="checklist.html">Before launch</a><div class="group">Sites</div><a href="site-new.html">New site</a><a href="site-options.html">Site options</a><a href="cert.html">Certificates</a><a href="mail.html">Site mail</a><a href="cache.html">Cache</a><a href="search.html">Search</a><a href="multisite.html">Several sites on one core</a><a href="import.html">Moving a site from another server</a><a href="clone.html">Copy of a site</a><a href="site-remove.html">Disable a site</a><div class="group">Server</div><a href="components.html">Server components</a><a href="php.html">PHP</a><a href="database.html">Database</a><a href="nginx.html">Your own nginx rules</a><a href="push.html">Push server</a><a href="tuning.html">Autotuning</a><a href="services.html">Services and server</a><div class="group">Reliability</div><a href="backup.html">Backups</a><a href="security.html">Security</a><a href="monitoring.html">Check and notifications</a><a href="updates.html">Updates</a><div class="group">Reference</div><a href="problems.html">If a site does not open</a><a href="files.html">Where things are</a><a href="commands.html">Commands</a><a href="faq.html" class="on" aria-current="page">Questions and answers</a></nav><div class="ver">Version 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Reference</div>
+<h1>Questions and answers</h1>
+<h2 id="let-s-encrypt-is-not-issued">Let's Encrypt is not issued<a class="anchor" href="#let-s-encrypt-is-not-issued" aria-label="Link to this section">#</a></h2>
+<p>Check in this order:</p>
+<ol><li>The domain and all its names point to this server. The DNS record may not have updated yet.</li><li>Port 80 is open, at the hosting provider too.</li><li>If there is protection like Cloudflare in front of the server, turn it off while issuing.</li></ol>
+<h2 id="why-the-system-check-says-there-is-no-bitrix-web-environment">Why the System check says there is no Bitrix web environment<a class="anchor" href="#why-the-system-check-says-there-is-no-bitrix-web-environment" aria-label="Link to this section">#</a></h2>
+<p>Bitrix24 looks for a BitrixVM marker and does not find it. This is the only error that remains, and it does not affect how the site works.</p>
+<h2 id="the-system-check-complains-about-sockets">The System check complains about sockets<a class="anchor" href="#the-system-check-complains-about-sockets" aria-label="Link to this section">#</a></h2>
+<p>The certificate is self-signed, and the check is opened over https. <a href="cert.html">Issue</a> a real certificate, and the error goes away.</p>
+<h2 id="i-got-blocked">I got blocked<a class="anchor" href="#i-got-blocked" aria-label="Link to this section">#</a></h2>
+<p>Log in to the server from another address or through the hosting provider's console and remove the block:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx protect unban YOUR_ADDRESS</code></pre></div>
+<h2 id="cannot-get-into-the-bitrix-admin-area">Cannot get into the Bitrix admin area<a class="anchor" href="#cannot-get-into-the-bitrix-admin-area" aria-label="Link to this section">#</a></h2>
+<p>If the password is forgotten:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site admin-password shop.example.com</code></pre></div>
+<p>If the page says access is denied, check the address list:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site admin-ip shop.example.com</code></pre></div>
+<h2 id="letters-do-not-arrive">Letters do not arrive<a class="anchor" href="#letters-do-not-arrive" aria-label="Link to this section">#</a></h2>
+<p>Send a test letter with the command from the <a href="mail.html">Site mail</a> page. If it says everything was sent, look in spam and check the SPF and DKIM records of the domain.</p>
+<h2 id="search-finds-nothing">Search finds nothing<a class="anchor" href="#search-finds-nothing" aria-label="Link to this section">#</a></h2>
+<p>Rebuild the index as described on the <a href="search.html#if-search-does-not-find-something">Search</a> page.</p>
+<h2 id="not-enough-memory">Not enough memory<a class="anchor" href="#not-enough-memory" aria-label="Link to this section">#</a></h2>
+<p>OpenSearch takes the most memory, about 800 MB. The built-in search needs no separate memory:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site search shop.example.com bitrix
+luckybx comp search off</code></pre></div>
+<h2 id="can-it-be-installed-next-to-other-programs">Can it be installed next to other programs<a class="anchor" href="#can-it-be-installed-next-to-other-programs" aria-label="Link to this section">#</a></h2>
+<p>No. The installer overwrites nginx, PHP and database settings. A clean server is needed.</p>
+<h2 id="does-it-work-on-oracle-linux">Does it work on Oracle Linux<a class="anchor" href="#does-it-work-on-oracle-linux" aria-label="Link to this section">#</a></h2>
+<p>The installer accepts Oracle Linux 9 and 10 and warns that installation on them has not been tested.</p>
+<h2 id="where-are-the-bitrix-administrator-login-and-password">Where are the Bitrix administrator login and password<a class="anchor" href="#where-are-the-bitrix-administrator-login-and-password" aria-label="Link to this section">#</a></h2>
+<p>You make them up in the Bitrix wizard, LuckyBX does not store them. If you forgot, set a new password with the command from the section above.</p>
+<h2 id="how-to-change-the-program-language">How to change the program language<a class="anchor" href="#how-to-change-the-program-language" aria-label="Link to this section">#</a></h2>
+<p>With the language item of the main menu or the <code>luckybx lang ru</code> command (back with <code>luckybx lang en</code>).</p>
+<h2 id="where-is-memcached">Where is Memcached<a class="anchor" href="#where-is-memcached" aria-label="Link to this section">#</a></h2>
+<p>There is none, Redis is used instead. Why, and what to do if you need Memcached specifically, is on the <a href="cache.html#your-own-storage">Cache</a> page.</p>
+<h2 id="how-is-this-different-from-bitrixvm">How is this different from BitrixVM<a class="anchor" href="#how-is-this-different-from-bitrixvm" aria-label="Link to this section">#</a></h2>
+<p>The table of differences is on the <a href="compare.html">How it differs from BitrixVM</a> page. What BitrixVM does not have is collected on the <a href="why.html">Why another script</a> page.</p>
+<h2 id="where-to-see-an-error">Where to see an error<a class="anchor" href="#where-to-see-an-error" aria-label="Link to this section">#</a></h2>
+<p><code>luckybx check</code> names the problem. Common errors are covered on the <a href="problems.html">If a site does not open</a> page. Details are in the logs, they are listed on the <a href="files.html#logs">Where things are</a> page.</p>
+
+<div class="pn"><a href="commands.html"><small>Back</small>Commands</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#let-s-encrypt-is-not-issued">Let's Encrypt is not issued</a><a href="#why-the-system-check-says-there-is-no-bitrix-web-environment">Why the System check says there is no Bitrix web environment</a><a href="#the-system-check-complains-about-sockets">The System check complains about sockets</a><a href="#i-got-blocked">I got blocked</a><a href="#cannot-get-into-the-bitrix-admin-area">Cannot get into the Bitrix admin area</a><a href="#letters-do-not-arrive">Letters do not arrive</a><a href="#search-finds-nothing">Search finds nothing</a><a href="#not-enough-memory">Not enough memory</a><a href="#can-it-be-installed-next-to-other-programs">Can it be installed next to other programs</a><a href="#does-it-work-on-oracle-linux">Does it work on Oracle Linux</a><a href="#where-are-the-bitrix-administrator-login-and-password">Where are the Bitrix administrator login and password</a><a href="#how-to-change-the-program-language">How to change the program language</a><a href="#where-is-memcached">Where is Memcached</a><a href="#how-is-this-different-from-bitrixvm">How is this different from BitrixVM</a><a href="#where-to-see-an-error">Where to see an error</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PHP · LuckyBX</title>
+<meta name="description" content="A server can have several PHP versions, each site has its own. luckybx php list
+luckybx php add 8.3
+luckybx site php shop.example.com 8.3 LuckyBX installs PHP 8">
+<link rel="alternate" hreflang="ru" href="../php.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="" data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../php.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Start</div><a href="why.html">Why another script</a><a href="systems.html">Systems</a><a href="compare.html">How it differs from BitrixVM</a><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="menu.html">Menu</a><a href="checklist.html">Before launch</a><div class="group">Sites</div><a href="site-new.html">New site</a><a href="site-options.html">Site options</a><a href="cert.html">Certificates</a><a href="mail.html">Site mail</a><a href="cache.html">Cache</a><a href="search.html">Search</a><a href="multisite.html">Several sites on one core</a><a href="import.html">Moving a site from another server</a><a href="clone.html">Copy of a site</a><a href="site-remove.html">Disable a site</a><div class="group">Server</div><a href="components.html">Server components</a><a href="php.html" class="on" aria-current="page">PHP</a><a href="database.html">Database</a><a href="nginx.html">Your own nginx rules</a><a href="push.html">Push server</a><a href="tuning.html">Autotuning</a><a href="services.html">Services and server</a><div class="group">Reliability</div><a href="backup.html">Backups</a><a href="security.html">Security</a><a href="monitoring.html">Check and notifications</a><a href="updates.html">Updates</a><div class="group">Reference</div><a href="problems.html">If a site does not open</a><a href="files.html">Where things are</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav><div class="ver">Version 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Server</div>
+<h1>PHP</h1>
+<p>A server can have several PHP versions, each site has its own.</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx php list
+luckybx php add 8.3
+luckybx site php shop.example.com 8.3</code></pre></div>
+<p>LuckyBX installs PHP 8.2, 8.3, 8.4, 8.5 and 8.6. The default is 8.4, all LuckyBX tests ran on it.</p>
+<p>PHP 8.6 came out in November 2026. Bitrix has not announced support for it yet. A Bitrix24 portal has been tested on it: pages, the admin area, cron, search and the &quot;System check&quot; work the same as on 8.4. On Ubuntu it is not in the list yet: the redis extension is not built for it. When it is built, the version appears in the list by itself.</p>
+<figure class="shot"><img src="img/menu-php.png" alt="PHP menu" width="765" height="223" loading="lazy"><figcaption>PHP menu</figcaption></figure>
+<h2 id="extensions">Extensions<a class="anchor" href="#extensions" aria-label="Link to this section">#</a></h2>
+<p>Everything Bitrix needs is already installed. These can be turned on in addition:</p>
+<ul><li><code>imagick</code>: image processing through ImageMagick.</li><li><code>xdebug</code>: code debugging. Slows PHP down on a live site.</li><li><code>ssh2</code>: working with SSH and SFTP from PHP.</li><li><code>xhprof</code>: finding slow places in code.</li><li><code>phar</code>: PHAR archives.</li></ul>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx php ext 8.4 imagick on</code></pre></div>
+<h2 id="what-is-set-up">What is set up<a class="anchor" href="#what-is-set-up" aria-label="Link to this section">#</a></h2>
+<ul><li>Memory per page: 512 MB.</li><li>Uploaded file size: up to 1 GB.</li><li>Time per page: 300 seconds.</li></ul>
+<p>How much memory goes to compiled PHP code and how many processes to keep is decided by <a href="tuning.html">autotuning</a>.</p>
+<h2 id="your-own-settings-for-a-site">Your own settings for a site<a class="anchor" href="#your-own-settings-for-a-site" aria-label="Link to this section">#</a></h2>
+<p>Create a <code>.user.ini</code> file in the site root and write what you want to change:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>memory_limit = 768M</code></pre></div>
+<p>The changes are picked up by themselves in a few minutes. LuckyBX does not touch this file, and it is not visible from outside.</p>
+<p>Page run time cannot be raised this way: nginx stops the page after 300 seconds. Run long jobs through cron.</p>
+<h2 id="why-phar-is-off">Why PHAR is off<a class="anchor" href="#why-phar-is-off" aria-label="Link to this section">#</a></h2>
+<p>The Bitrix security scanner asks for it. The portal and the update check work without it. If a third-party library or composer needs it, turn it on:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx php ext 8.4 phar on</code></pre></div>
+
+<div class="pn"><a href="components.html"><small>Back</small>Server components</a><a class="next" href="database.html"><small>Next</small>Database</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#extensions">Extensions</a><a href="#what-is-set-up">What is set up</a><a href="#your-own-settings-for-a-site">Your own settings for a site</a><a href="#why-phar-is-off">Why PHAR is off</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../app.js" defer></script>
+</body>
+</html>

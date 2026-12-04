@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moving a site from another server · LuckyBX</title>
+<meta name="description" content="luckybx site import shop.example.com --from root@old-server Works with BitrixVM, normal hosting with SSH access and another server with LuckyBX. Nothing changes">
+<link rel="alternate" hreflang="ru" href="../import.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="" data-copy="Copy" data-copied="Copied" data-none="Nothing found">
+<header class="top">
+<button type="button" class="burger" aria-label="Sections" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav>
+<button type="button" class="find"><span>Search</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="../import.html" hreflang="ru" lang="ru">Русский</a>
+<button type="button" class="theme" aria-label="Light or dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Start</div><a href="why.html">Why another script</a><a href="systems.html">Systems</a><a href="compare.html">How it differs from BitrixVM</a><a href="install.html">Installation</a><a href="quickstart.html">Quick start</a><a href="menu.html">Menu</a><a href="checklist.html">Before launch</a><div class="group">Sites</div><a href="site-new.html">New site</a><a href="site-options.html">Site options</a><a href="cert.html">Certificates</a><a href="mail.html">Site mail</a><a href="cache.html">Cache</a><a href="search.html">Search</a><a href="multisite.html">Several sites on one core</a><a href="import.html" class="on" aria-current="page">Moving a site from another server</a><a href="clone.html">Copy of a site</a><a href="site-remove.html">Disable a site</a><div class="group">Server</div><a href="components.html">Server components</a><a href="php.html">PHP</a><a href="database.html">Database</a><a href="nginx.html">Your own nginx rules</a><a href="push.html">Push server</a><a href="tuning.html">Autotuning</a><a href="services.html">Services and server</a><div class="group">Reliability</div><a href="backup.html">Backups</a><a href="security.html">Security</a><a href="monitoring.html">Check and notifications</a><a href="updates.html">Updates</a><div class="group">Reference</div><a href="problems.html">If a site does not open</a><a href="files.html">Where things are</a><a href="commands.html">Commands</a><a href="faq.html">Questions and answers</a></nav><div class="ver">Version 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Sites</div>
+<h1>Moving a site from another server</h1>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site import shop.example.com --from root@old-server</code></pre></div>
+<p>Works with BitrixVM, normal hosting with SSH access and another server with LuckyBX. Nothing changes on the old server: files and the database are only read.</p>
+<h2 id="what-happens">What happens<a class="anchor" href="#what-happens" aria-label="Link to this section">#</a></h2>
+<ol><li>LuckyBX looks for the site on the old server. If it is not found, give the folder with the <code>--path</code> key.</li><li>It checks whether there is enough space.</li><li>It copies the files and the database.</li><li>It switches the site to the new database, cache and push and removes the old server's settings.</li></ol>
+<h2 id="useful-keys">Useful keys<a class="anchor" href="#useful-keys" aria-label="Link to this section">#</a></h2>
+<ul><li><code>--port 2222</code>: the SSH port, if it is not 22.</li><li><code>--path /var/www/site</code>: the site folder on the old server.</li><li><code>--old-domain old.example.com</code>: the domain on the old server, if it is different.</li><li><code>--php 8.3</code>: the PHP version on the new one.</li></ul>
+<h2 id="check-before-switching-the-domain">Check before switching the domain<a class="anchor" href="#check-before-switching-the-domain" aria-label="Link to this section">#</a></h2>
+<p>Put the new server's address in the hosts file on your computer and open the site. When everything is fine:</p>
+<ol><li>Switch DNS to the new server.</li><li>Issue a <a href="cert.html">certificate</a>.</li><li>Turn off the site's cron on the old server so that letters and jobs do not run twice.</li></ol>
+<h2 id="moving-from-a-ready-copy">Moving from a ready copy<a class="anchor" href="#moving-from-a-ready-copy" aria-label="Link to this section">#</a></h2>
+<p>If you already have a folder with the files and a database dump:</p>
+<div class="code"><button type="button" class="copy">Copy</button><pre><code>luckybx site import shop.example.com --from /root/copy --dump /root/db.sql.gz</code></pre></div>
+<div class="call note"><p>nginx does not read .htaccess. If it has your own rules, the command reminds you of that. Then turn on <a href="site-options.html#when-you-need-apache">Apache</a> for the site.</p></div>
+
+<div class="pn"><a href="multisite.html"><small>Back</small>Several sites on one core</a><a class="next" href="clone.html"><small>Next</small>Copy of a site</a></div>
+</article>
+<nav class="toc"><div class="group">On this page</div><a href="#what-happens">What happens</a><a href="#useful-keys">Useful keys</a><a href="#check-before-switching-the-domain">Check before switching the domain</a><a href="#moving-from-a-ready-copy">Moving from a ready copy</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="What to find" autocomplete="off" aria-label="Search the documentation"><button aria-label="Close">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="../app.js" defer></script>
+</body>
+</html>

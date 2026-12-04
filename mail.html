@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Почта сайта · LuckyBX</title>
+<meta name="description" content="Сайт может отправлять письма двумя способами.">
+<link rel="alternate" hreflang="en" href="en/mail.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>(function(){try{var t=localStorage.getItem('lbx-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="" data-copy="Копировать" data-copied="Готово" data-none="Ничего не нашлось">
+<header class="top">
+<button type="button" class="burger" aria-label="Разделы" aria-expanded="false"><span></span></button>
+<a class="brand" href="index.html"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M10 8v16h12"/><circle cx="20.5" cy="11.5" r="3.5"/></svg>LuckyBX</a>
+<nav class="topnav"><a href="install.html">Установка</a><a href="quickstart.html">Быстрый старт</a><a href="commands.html">Команды</a><a href="faq.html">Вопросы и решения</a></nav>
+<button type="button" class="find"><span>Поиск</span><kbd>Ctrl K</kbd></button>
+<a class="lang" href="en/mail.html" hreflang="en" lang="en">English</a>
+<button type="button" class="theme" aria-label="Светлая или тёмная тема"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<div class="shade"></div>
+<aside class="side"><nav><div class="group">Начало</div><a href="why.html">Зачем ещё один скрипт</a><a href="systems.html">Системы</a><a href="compare.html">Чем отличается от BitrixVM</a><a href="install.html">Установка</a><a href="quickstart.html">Быстрый старт</a><a href="menu.html">Меню</a><a href="checklist.html">Перед запуском</a><div class="group">Сайты</div><a href="site-new.html">Новый сайт</a><a href="site-options.html">Опции сайта</a><a href="cert.html">Сертификаты</a><a href="mail.html" class="on" aria-current="page">Почта сайта</a><a href="cache.html">Кеш</a><a href="search.html">Поиск</a><a href="multisite.html">Несколько сайтов на одном ядре</a><a href="import.html">Перенос с другого сервера</a><a href="clone.html">Копия сайта</a><a href="site-remove.html">Отключить сайт</a><div class="group">Сервер</div><a href="components.html">Компоненты сервера</a><a href="php.html">PHP</a><a href="database.html">База данных</a><a href="nginx.html">Свои правила nginx</a><a href="push.html">Push-сервер</a><a href="tuning.html">Автонастройка</a><a href="services.html">Службы и сервер</a><div class="group">Надёжность</div><a href="backup.html">Резервные копии</a><a href="security.html">Защита</a><a href="monitoring.html">Проверка и уведомления</a><a href="updates.html">Обновления</a><div class="group">Справка</div><a href="problems.html">Если сайт не открывается</a><a href="files.html">Где что лежит</a><a href="commands.html">Команды</a><a href="faq.html">Вопросы и решения</a></nav><div class="ver">Версия 0.1.0</div></aside>
+<main class="page"><article>
+<div class="crumb">Сайты</div>
+<h1>Почта сайта</h1>
+<p>Сайт может отправлять письма двумя способами.</p>
+<h2 id="через-этот-сервер">Через этот сервер<a class="anchor" href="#через-этот-сервер" aria-label="Ссылка на раздел">#</a></h2>
+<p>Так работает сразу, если установлен компонент <code>mail</code>. Письма отправляет программа postfix.</p>
+<div class="code"><button type="button" class="copy">Копировать</button><pre><code>luckybx site mail shop.example.ru local</code></pre></div>
+<p>Почтовые сервисы проверяют у домена записи SPF и DKIM, а у адреса сервера обратную запись (её прописывает хостер). Без них письма попадают в спам.</p>
+<h2 id="через-почтовый-сервис">Через почтовый сервис<a class="anchor" href="#через-почтовый-сервис" aria-label="Ссылка на раздел">#</a></h2>
+<p>Через Яндекс, Mail.ru или свой почтовый сервер:</p>
+<div class="code"><button type="button" class="copy">Копировать</button><pre><code>luckybx site mail shop.example.ru smtp smtp.yandex.ru 465 shop@example.ru</code></pre></div>
+<p>Пароль команда спросит сама. Порт 465 или 587.</p>
+<div class="call note"><p>Адрес отправителя в настройках главного модуля Битрикса должен совпадать с этим ящиком. Яндекс и Mail.ru не принимают письма с чужим адресом отправителя.</p></div>
+<h2 id="проверка">Проверка<a class="anchor" href="#проверка" aria-label="Ссылка на раздел">#</a></h2>
+<div class="code"><button type="button" class="copy">Копировать</button><pre><code>luckybx site mail shop.example.ru test вы@example.ru</code></pre></div>
+<p>Без слов после домена команда показывает, как сайт отправляет почту сейчас.</p>
+<h2 id="где-лежат-настройки">Где лежат настройки<a class="anchor" href="#где-лежат-настройки" aria-label="Ссылка на раздел">#</a></h2>
+<p>Адрес почтового сервиса, логин и пароль записаны в файле <code>.msmtprc</code>, он у каждого сайта свой:</p>
+<div class="code"><button type="button" class="copy">Копировать</button><pre><code>/home/bitrix/sites/shop.example.ru/.msmtprc</code></pre></div>
+<p>Снаружи его не видно, он лежит выше корня сайта. Читать его могут root и пользователь bitrix. Команда настройки перезаписывает этот файл.</p>
+<p>Что ушло и что нет, видно в <code>logs/mail.log</code> сайта.</p>
+<p>В <a href="backup.html">резервную копию</a> файл не входит. Если вы вернули сайт на новом сервере, подключите почтовый сервис заново.</p>
+<div class="call note"><p>Свои скрипты, которые вы сами добавили в cron, отправляют письма через сервер. Чтобы они шли через сервис, добавьте в команду <code>-d sendmail_path=&quot;/usr/bin/msmtp -C /home/bitrix/sites/shop.example.ru/.msmtprc -t -i&quot;</code>.</p></div>
+
+<div class="pn"><a href="cert.html"><small>Назад</small>Сертификаты</a><a class="next" href="cache.html"><small>Дальше</small>Кеш</a></div>
+</article>
+<nav class="toc"><div class="group">На этой странице</div><a href="#через-этот-сервер">Через этот сервер</a><a href="#через-почтовый-сервис">Через почтовый сервис</a><a href="#проверка">Проверка</a><a href="#где-лежат-настройки">Где лежат настройки</a></nav>
+</main>
+<dialog class="search"><form method="dialog"><input type="search" placeholder="Что найти" autocomplete="off" aria-label="Поиск по документации"><button aria-label="Закрыть">Esc</button></form><div class="hits"></div></dialog>
+<script src="search.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
