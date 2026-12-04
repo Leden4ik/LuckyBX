@@ -1,0 +1,21 @@
+[Unit]
+Description=Bitrix push-server %i (LuckyBX)
+After=network.target @REDIS_SERVICE@.service
+Wants=@REDIS_SERVICE@.service
+
+[Service]
+User=bitrix
+Group=bitrix
+WorkingDirectory=/opt/push-server/node_modules/push-server
+ExecStart=/usr/bin/node server.js --config /etc/push-server/push-server-%i.json
+Restart=always
+RestartSec=5
+# push-server 0.4.0 слушает все интерфейсы, что бы ни стояло в конфиге. Закрываем здесь.
+IPAddressAllow=localhost
+IPAddressDeny=any
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

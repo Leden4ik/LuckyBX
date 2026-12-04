@@ -1,0 +1,25 @@
+# LuckyBX: настройки MariaDB под 1С-Битрикс. Файл перезаписывается.
+[mysqld]
+bind-address = 127.0.0.1
+transaction-isolation = READ-COMMITTED
+sql_mode = ""
+innodb_strict_mode = OFF
+innodb_default_row_format = DYNAMIC
+default-storage-engine = innodb
+innodb_file_per_table = 1
+innodb_flush_log_at_trx_commit = 2
+innodb_flush_method = O_DIRECT
+# полнотекстовый поиск по базе: находить и короткие слова вроде «1С», не выбрасывать «стоп-слова»
+innodb_ft_min_token_size = 2
+innodb_ft_enable_stopword = OFF
+innodb_buffer_pool_size = @INNODB@M
+innodb_log_file_size = 256M
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci
+max_allowed_packet = 64M
+table_open_cache = 8000
+table_definition_cache = 6000
+tmp_table_size = 64M
+max_heap_table_size = 64M
+skip-name-resolve
+skip-log-bin

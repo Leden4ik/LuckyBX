@@ -1,0 +1,16 @@
+# LuckyBX: при загрузке настройки PHP, базы, кеша, Apache и OpenSearch пересчитываются под память и ядра.
+# Работает до старта этих служб, поэтому после смены тарифа VPS они сразу поднимаются с новыми настройками.
+# Выключить: luckybx comp autotune off
+[Unit]
+Description=LuckyBX: настройки под память и ядра сервера
+Before=mariadb.service mysql.service mysqld.service redis-cache.service apache2.service httpd.service opensearch.service
+Before=php8.2-fpm.service php8.3-fpm.service php8.4-fpm.service php8.5-fpm.service php8.6-fpm.service
+Before=php82-php-fpm.service php83-php-fpm.service php84-php-fpm.service php85-php-fpm.service php86-php-fpm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/luckybx server tune --boot
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

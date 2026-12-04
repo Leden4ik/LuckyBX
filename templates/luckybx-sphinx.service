@@ -1,0 +1,29 @@
+[Unit]
+Description=Sphinx search (LuckyBX)
+After=network.target
+# не поднялся 8 раз подряд: сайты переходят на встроенный поиск
+StartLimitIntervalSec=120
+StartLimitBurst=8
+OnFailure=luckybx-sphinx-rescue.service
+
+[Service]
+User=@USER@
+Group=@USER@
+StateDirectory=luckybx-sphinx
+StateDirectoryMode=0750
+WorkingDirectory=@DATA@
+# список таблиц только в настройках, а здесь Sphinx помнит и удалённые
+ExecStartPre=-/bin/rm -f /var/lib/luckybx-sphinx/searchd.state
+ExecStart=@DIR@/searchd --nodetach -c @CONF@
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=2
+TimeoutStopSec=120
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+# LuckyBX: настройки Percona Server 8.4 под 1С-Битрикс. Файл перезаписывается.
+[mysqld]
+bind-address = 127.0.0.1
+mysqlx = OFF
+transaction-isolation = READ-COMMITTED
+sql_mode = ""
+innodb_strict_mode = OFF
+innodb_default_row_format = DYNAMIC
+default-storage-engine = innodb
+innodb_file_per_table = 1
+innodb_flush_log_at_trx_commit = 2
+innodb_flush_method = O_DIRECT
+# полнотекстовый поиск по базе: находить и короткие слова вроде «1С», не выбрасывать «стоп-слова»
+innodb_ft_min_token_size = 2
+innodb_ft_enable_stopword = OFF
+innodb_buffer_pool_size = @INNODB@M
+innodb_redo_log_capacity = 512M
+character-set-server = utf8mb4
+collation-server = utf8mb4_0900_ai_ci
+explicit_defaults_for_timestamp = 1
+max_allowed_packet = 64M
+table_open_cache = 8000
+table_definition_cache = 6000
+tmp_table_size = 64M
+max_heap_table_size = 64M
+# по умолчанию внутренние временные таблицы могут занять гигабайт памяти и больше, сверх предела они идут на диск
+temptable_max_ram = @TEMPTABLE@M
+# у Percona по умолчанию 64 МБ, Битриксу хватает 16
+innodb_log_buffer_size = 16M
+skip-name-resolve
+disable_log_bin
+# на малой памяти performance_schema съедает около 200 МБ
+performance_schema = @PFS@

@@ -1,0 +1,120 @@
+{
+	"top": [
+		"install",
+		"quickstart",
+		"commands",
+		"faq"
+	],
+	"home": {
+		"title": "A server for 1C-Bitrix without manual setup",
+		"text": "LuckyBX installs on a clean server everything a Bitrix site or portal needs and gives you one menu to manage it.",
+		"menu": [
+			"┌─ LuckyBX ───────────────────────────────────────────────────────┐",
+			"│ Services: all running                                           │",
+			"│ Sites: 3 of 3 answer                                            │",
+			"├─────────────────────────────────────────────────────────────────┤",
+			"│ 1) Server state                                                 │",
+			"│ 2) Sites                                     [total 3]          │",
+			"│                                                                 │",
+			"│ 3) Server components: turn on and off        [8 of 10 on]       │",
+			"│ 4) PHP: versions and extensions              [8.4]              │",
+			"│ 5) Server: update, reboot, time zone, settings                  │",
+			"│                                                                 │",
+			"│ 6) Backups                                   [every day]        │",
+			"│ 7) Server check and notifications            [Telegram]         │",
+			"│ 8) Language / Язык                           [English]          │",
+			"└─────────────────────────────────────────────────────────────────┘"
+		],
+		"cards": [
+			{
+				"page": "site-new",
+				"title": "Sites",
+				"text": "A new site with one command. Each has its own database and its own PHP version."
+			},
+			{
+				"page": "import",
+				"title": "Moving",
+				"text": "Takes a site from BitrixVM or a hosting account. The old server is only read."
+			},
+			{
+				"page": "search",
+				"title": "Search",
+				"text": "Built-in, in the database, Sphinx or OpenSearch. Switched from the menu."
+			},
+			{
+				"page": "backup",
+				"title": "Backups",
+				"text": "Copies every day, also to another server or a cloud. Restore with one command."
+			},
+			{
+				"page": "security",
+				"title": "Security",
+				"text": "Password guessing is blocked, the admin area can be restricted by address."
+			},
+			{
+				"page": "monitoring",
+				"title": "Check",
+				"text": "The server watches itself and reports by email or Telegram."
+			}
+		]
+	},
+	"groups": [
+		{
+			"title": "Start",
+			"pages": [
+				"why",
+				"systems",
+				"compare",
+				"install",
+				"quickstart",
+				"menu",
+				"checklist"
+			]
+		},
+		{
+			"title": "Sites",
+			"pages": [
+				"site-new",
+				"site-options",
+				"cert",
+				"mail",
+				"cache",
+				"search",
+				"multisite",
+				"import",
+				"clone",
+				"site-remove"
+			]
+		},
+		{
+			"title": "Server",
+			"pages": [
+				"components",
+				"php",
+				"database",
+				"nginx",
+				"push",
+				"tuning",
+				"services"
+			]
+		},
+		{
+			"title": "Reliability",
+			"pages": [
+				"backup",
+				"security",
+				"monitoring",
+				"updates"
+			]
+		},
+		{
+			"title": "Reference",
+			"pages": [
+				"problems",
+				"files",
+				"commands",
+				"faq"
+			]
+		}
+	]
+}

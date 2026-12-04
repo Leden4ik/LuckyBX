@@ -1,0 +1,8 @@
+[Unit]
+Description=LuckyBX: Sphinx не поднялся, сайты переходят на встроенный поиск
+
+[Service]
+Type=oneshot
+Environment=NO_COLOR=1
+TimeoutStartSec=300
+ExecStart=/usr/local/bin/luckybx --yes sphinx-rescue

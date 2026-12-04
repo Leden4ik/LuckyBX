@@ -1,0 +1,6 @@
+# собирается из lang/en.txt: tools/lang.py build
+lang/en/
+
+# рабочие записи, только локально
+docs/
+site/dist/

@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.sh text eol=lf
+luckybx text eol=lf
+# рабочие записи и проверки в архив выпуска не входят
+docs export-ignore
+docs/** export-ignore
+tests export-ignore
+site export-ignore
+site/** export-ignore
+tests/** export-ignore
+tools/lang.py export-ignore
+lang/en.txt export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore

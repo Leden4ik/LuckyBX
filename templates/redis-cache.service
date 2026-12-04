@@ -1,0 +1,16 @@
+[Unit]
+Description=Redis for site cache (LuckyBX)
+After=network.target
+
+[Service]
+User=@NAME@
+Group=@NAME@
+RuntimeDirectory=redis-cache
+RuntimeDirectoryMode=0750
+UMask=007
+ExecStart=/usr/bin/@NAME@-server @CONF@
+Restart=always
+LimitNOFILE=10240
+
+[Install]
+WantedBy=multi-user.target

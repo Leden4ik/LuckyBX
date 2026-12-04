@@ -1,0 +1,825 @@
+#!/bin/bash
+# luckybx: управление сервером LuckyBX. Без аргументов открывает меню, с аргументами делает то же без меню.
+set -uo pipefail
+
+LBX_CODE="$(dirname "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+# >>> язык: английские файлы собирает tools/lang.py при выпуске
+lbx_lang="${LBX_LANG:-$(grep -m1 -oP '^LBX_LANG="\K[^"]*' "${LBX_ETC:-/etc/luckybx}/luckybx.conf" 2>/dev/null)}"
+[[ "$lbx_lang" == en && -f "$LBX_CODE/lang/en/luckybx" ]] && exec bash "$LBX_CODE/lang/en/luckybx" "$@"
+# <<< язык
+. "$LBX_CODE/lib/ui.sh"
+. "$LBX_CODE/lib/core.sh"
+. "$LBX_CODE/lib/os.sh"
+. "$LBX_CODE/lib/stages.sh"
+. "$LBX_CODE/lib/site.sh"
+. "$LBX_CODE/lib/cert.sh"
+. "$LBX_CODE/lib/comp.sh"
+. "$LBX_CODE/lib/mail.sh"
+. "$LBX_CODE/lib/server.sh"
+. "$LBX_CODE/lib/phpext.sh"
+. "$LBX_CODE/lib/search.sh"
+. "$LBX_CODE/lib/sphinx.sh"
+. "$LBX_CODE/lib/backup.sh"
+. "$LBX_CODE/lib/offsite.sh"
+. "$LBX_CODE/lib/service.sh"
+. "$LBX_CODE/lib/protect.sh"
+. "$LBX_CODE/lib/apache.sh"
+. "$LBX_CODE/lib/import.sh"
+. "$LBX_CODE/lib/update.sh"
+. "$LBX_CODE/lib/maint.sh"
+. "$LBX_CODE/lib/selfupdate.sh"
+. "$LBX_CODE/lib/wizard.sh"
+
+usage() {
+	cat <<EOF
+luckybx $LBX_VERSION
+
+  luckybx                          меню
+  luckybx status                   службы, версии, сайты
+  luckybx check                    что не так: службы, место, сайты, сертификаты, агенты, бэкапы
+  luckybx notify [email АДРЕС | telegram ТОКЕН ЧАТ | test | off]
+                                   куда сообщать о проблемах (проверка идёт сама каждые 15 минут)
+  luckybx lang [ru|en]             язык программы: русский или английский
+  luckybx maint run                ночное обслуживание сейчас: сессии, временные файлы, таблицы, обновления
+
+Сайты
+  luckybx site list                список сайтов
+  luckybx site add ДОМЕН [--php 8.4] [--distro ИМЯ] [--alias ИМЯ]
+                                   создать сайт: каталоги, база, пул PHP, nginx
+  luckybx site add ДОМЕН --link ОСНОВНОЙ
+                                   второй сайт на ядре и базе основного (многосайтовость)
+  luckybx site finish ДОМЕН        настроить сайт после мастера Битрикса: push, cron, кеш, проверки
+  luckybx site info ДОМЕН          пути, база и пароль
+  luckybx site del ДОМЕН           отключить сайт; файлы и дамп базы уходят в корзину
+  luckybx site del ДОМЕН --purge   удалить сайт совсем, без копии
+  luckybx site check [ДОМЕН]       проверить сайты: отвечают ли, PHP, сертификат, cron, ошибки PHP
+  luckybx site rebuild             пересобрать конфиги nginx всех сайтов
+  luckybx site trash [clean [ДНЕЙ]]   корзина отключённых сайтов: показать или очистить
+  luckybx site php ДОМЕН ВЕРСИЯ    перевести сайт на другую версию PHP (связанные сайты переедут вместе)
+  luckybx site cache ДОМЕН [redis|files]   где Битрикс сайта хранит кеш: в Redis или в файлах
+  luckybx site search ДОМЕН        какой поиск на сайте и сколько в нём записей
+  luckybx site search ДОМЕН bitrix|mysql|sphinx|opensearch   выбрать поиск и собрать индекс
+  luckybx site search ДОМЕН reindex [quick]   собрать индекс заново или только изменения
+  luckybx site option ДОМЕН [ОПЦИЯ on|off]
+                                   опции сайта: https_redirect, cron, composite_nginx, search, login_limit, apache
+  luckybx site mail ДОМЕН          как сайт отправляет почту
+  luckybx site mail ДОМЕН smtp ХОСТ ПОРТ ПОЛЬЗОВАТЕЛЬ [ОТПРАВИТЕЛЬ]
+                                   почта через внешний SMTP (пароль спросит или возьмёт из LBX_SMTP_PASS)
+  luckybx site mail ДОМЕН local    почта через локальный postfix
+  luckybx site mail ДОМЕН test АДРЕС   отправить тестовое письмо
+  luckybx site cert ДОМЕН le       сертификат Let's Encrypt (продлевается сам)
+  luckybx site cert ДОМЕН own СЕРТ КЛЮЧ   свой сертификат
+  luckybx site cert ДОМЕН self     вернуть самоподписанный
+
+Службы
+  luckybx service                  что работает
+  luckybx service restart|stop|start ИМЯ
+                                   nginx, php (или php8.4), db, redis, cache, push, search, sphinx, mail, cron
+
+Резервные копии
+  luckybx backup run [ДОМЕН]       копия сайта (без домена — всех сайтов): база и файлы без кешей
+  luckybx backup list [ДОМЕН]      список копий
+  luckybx backup restore ДОМЕН [КОПИЯ]
+                                   вернуть сайт к копии (по умолчанию к последней); сначала сохраняется текущее
+  luckybx backup schedule [on ЧЧ:ММ|off]   копии каждый день по таймеру
+  luckybx backup offsite           копии на другом сервере или в облаке: куда, когда, что не так
+  luckybx backup offsite sftp ПОЛЬЗОВАТЕЛЬ@СЕРВЕР [ПАПКА] [--port N]
+  luckybx backup offsite s3 https://АДРЕС/БАКЕТ [--region РЕГИОН]
+  luckybx backup offsite dir /ПАПКА   подключённый диск или сетевая папка
+  luckybx backup offsite run [ДОМЕН] | list [ДОМЕН] | check | key | off
+  luckybx backup offsite restore ДОМЕН [НОМЕР]   вернуть сайт; если его здесь нет, он создаётся
+  luckybx site clone ОТКУДА КУДА   копия сайта под новым доменом: своя база, кеш, cron, поиск
+  luckybx site update ДОМЕН [check|status]   обновления Битрикса фоном, без браузера
+  luckybx site import ДОМЕН --from root@СЕРВЕР [--port 22] [--path КАТАЛОГ] [--old-domain ИМЯ]
+                                   перенос сайта с BitrixVM, хостинга или другого сервера по SSH
+  luckybx site import ДОМЕН --from КАТАЛОГ --dump ФАЙЛ.sql.gz   перенос из снятой копии
+
+Сервер
+  luckybx server                   имя, часовой пояс, память, время работы
+  luckybx server update            обновить пакеты
+  luckybx server reboot            перезагрузить
+  luckybx server shutdown          выключить
+  luckybx server bitrix-password   пароль пользователя bitrix для SSH и SFTP (файлы всех сайтов)
+  luckybx server bitrix-key [КЛЮЧ] добавить ключ SSH пользователю bitrix
+  luckybx server timezone [ЗОНА]   часовой пояс сразу в системе, PHP и базе
+  luckybx server hostname [ИМЯ]    имя сервера
+  luckybx server tune              заново рассчитать настройки PHP, базы, Redis, Apache, OpenSearch под память и ядра
+  luckybx server login-menu [on|off]   меню при входе root в терминал, как у BitrixVM
+                                   (при загрузке это делается само, если поменялась память или ядра: comp autotune)
+  Ключ --yes в конце не задаёт вопросов.
+
+Сам LuckyBX
+  luckybx self-update              поставить новую версию, если вышла
+  luckybx self-update check        только узнать, есть ли новая
+  luckybx self-update 0.1.0        поставить эту версию
+  luckybx self-update rollback     вернуть прошлую версию
+
+Компоненты сервера
+  luckybx comp                     что включено
+  luckybx comp ИМЯ on|off          включить или выключить: push, cache, search, apache, mail, firewall, protect,
+                                   autotune, monitor
+
+Защита
+  luckybx protect                  сколько адресов заблокировано за подбор паролей
+  luckybx protect unban АДРЕС      разблокировать адрес
+  luckybx site db-password ДОМЕН   новый пароль базы сайта (в базе и в настройках Битрикса)
+  luckybx site admin-password ДОМЕН [ЛОГИН]
+                                   новый пароль администратору Битрикса, если старый забыт
+  luckybx site admin-ip ДОМЕН [add АДРЕС|del АДРЕС|off]
+                                   пускать в /bitrix/admin/ только с этих адресов
+  luckybx site activity ДОМЕН [on|off|ПОРОГ]
+                                   фильтр активности Битрикса: показать, выключить или поднять порог
+
+PHP
+  luckybx php list                 установленные версии
+  luckybx php add ВЕРСИЯ           поставить ещё одну версию: 8.2, 8.3, 8.4, 8.5, 8.6
+  luckybx php ext [ВЕРСИЯ]         необязательные расширения: imagick, xdebug, ssh2, xhprof
+  luckybx php ext ВЕРСИЯ ИМЯ on|off   включить или выключить расширение
+
+Дистрибутивы для --distro: start, standard, small_business, business, bitrix24, setup, restore, none
+EOF
+}
+
+svc_line() { # svc_line "Название" служба [версия]
+	local st; st=$(systemctl is-active "$2" 2>/dev/null)
+	# выравниваем сами: printf считает байты, и русские подписи разъезжаются
+	local pad; pad=$(ui_repeat ' ' $((20 - $(ui_vislen "$1"))))
+	if [[ $st == active ]]; then echo -e "  ${UI_G}работает${UI_NC}     $1$pad ${3:-}"
+	else echo -e "  ${UI_R}НЕ работает${UI_NC}  $1$pad ${3:-}"; fi
+}
+
+cmd_status() {
+	local v
+	ui_header "LuckyBX $LBX_VERSION на $OS_NAME"
+	echo "Службы"
+	svc_line nginx nginx "$(nginx -v 2>&1 | grep -oE '[0-9.]+$')"
+	for v in $(php_versions_installed); do svc_line "PHP-FPM $v" "$(php_service "$v")" "$("$(php_bin "$v")" -r 'echo PHP_VERSION;' 2>/dev/null)"; done
+	apache_installed && svc_line "Apache" "$(apache_service)" "$(apachectl -v 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+	svc_line "$(db_title | cut -d' ' -f1)" "$(db_service)" "$(db_cli -N -e 'select version()' 2>/dev/null)"
+	svc_line "Redis" "$(os_redis_service)"
+	svc_line "Redis под кеш" redis-cache
+	if [[ -f /etc/systemd/system/push-server@.service ]]; then
+		svc_line "Push: подписка" push-server@sub-8010
+		svc_line "Push: публикация" push-server@pub-9010
+	fi
+	systemctl is-enabled -q "$SPHINX_UNIT" 2>/dev/null && svc_line "Поиск Sphinx" "$SPHINX_UNIT"
+	systemctl is-enabled -q opensearch 2>/dev/null && svc_line "Поиск OpenSearch" opensearch
+	systemctl list-unit-files postfix.service >/dev/null 2>&1 && svc_line Почта postfix
+	svc_line cron "$(os_cron_service)"
+	echo
+	echo "Память: $(mem_text)"
+	echo "Диск:   $(df -h "$BX_HOME" 2>/dev/null | awk 'NR==2{printf "%s из %s занято (%s)", $3, $2, $5}')"
+	echo
+	echo "Сайты"
+	site_list_show
+}
+
+cmd_site() {
+	local sub="${1:-list}"; shift || true
+	case "$sub" in
+		list) site_list_show ;;
+		check) site_check "${1:+${1,,}}" ;;
+		php) [[ -n "${2:-}" ]] || { ui_error "Нужно: luckybx site php домен версия"; return 1; }; site_php_set "${1,,}" "$2" ;;
+		admin-ip) [[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }; site_admin_ip "${1,,}" "${2:-list}" "${3:-}" ;;
+		db-password) [[ -n "${1:-}" ]] || { ui_error "Нужно: luckybx site db-password домен"; return 1; }; site_db_password "${1,,}" ;;
+		admin-password) [[ -n "${1:-}" ]] || { ui_error "Нужно: luckybx site admin-password домен [логин]"; return 1; }; site_admin_password "${1,,}" "${2:-}" ;;
+		activity) [[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }; site_activity "${1,,}" "${2:-}" ;;
+		trash) if [[ "${1:-}" == clean ]]; then site_trash_clean "${2:-0}"; else site_trash; fi ;;
+		import) site_import "$@" ;;
+		update) [[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }; site_update "${1,,}" "${2:-start}" ;;
+		clone) [[ -n "${2:-}" ]] || { ui_error "Нужно: luckybx site clone откуда куда"; return 1; }; site_clone "$1" "$2" ;;
+		rebuild) sites_rebuild_nginx && ui_success "Конфиги nginx сайтов пересобраны" ;;
+		cache) [[ -n "${1:-}" ]] || { ui_error "Нужно: luckybx site cache домен [redis|files]"; return 1; }; site_cache "${1,,}" "${2:-}" ;;
+		search) [[ -n "${1:-}" ]] || { ui_error "Нужно: luckybx site search домен [bitrix|mysql|sphinx|opensearch|reindex]"; return 1; }; site_search "${1,,}" "${2:-status}" "${3:-}" ;;
+		add) [[ -n "${1:-}" ]] || { ui_error "Укажите домен: luckybx site add домен"; return 1; }; site_add "$@" ;;
+		finish|info)
+			[[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }
+			"site_$sub" "${1,,}" ;;
+		del)
+			[[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }
+			case "${2:-}" in "") site_del_ask "${1,,}" ;; --purge) site_del_ask "${1,,}" purge ;; *) ui_error "Нужно: luckybx site del домен [--purge]"; return 1 ;; esac ;;
+		option)
+			[[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }
+			local d="${1,,}"
+			site_exists "$d" || { ui_error "Сайта $d нет"; return 1; }
+			if [[ -z "${2:-}" ]]; then site_opt_list "$d"; return 0; fi
+			case "${3:-}" in
+				on) site_opt_set "$d" "$2" y ;;
+				off) site_opt_set "$d" "$2" n ;;
+				*) ui_error "Нужно on или off: luckybx site option $d $2 on"; return 1 ;;
+			esac ;;
+		mail)
+			[[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }
+			local md="${1,,}"
+			case "${2:-}" in
+				"") site_exists "$md" && site_mail_show "$md" ;;
+				smtp) site_mail_smtp "$md" "${3:-}" "${4:-}" "${5:-}" "${6:-}" ;;
+				local) site_mail_local "$md" ;;
+				test) site_mail_test "$md" "${3:-}" ;;
+				*) ui_error "Варианты: smtp, local, test"; return 1 ;;
+			esac ;;
+		cert)
+			[[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }
+			case "${2:-}" in
+				le) cert_le "${1,,}" ;;
+				own) [[ -n "${4:-}" ]] || { ui_error "Укажите файлы: luckybx site cert $1 own сертификат.pem ключ.pem"; return 1; }; cert_own "${1,,}" "$3" "$4" ;;
+				self) cert_self "${1,,}" ;;
+				"") site_exists "${1,,}" && echo "  $(cert_type_text "${1,,}")" ;;
+				*) ui_error "Варианты: le, own, self"; return 1 ;;
+			esac ;;
+		*) ui_error "Неизвестная команда: site $sub"; return 1 ;;
+	esac
+}
+
+cmd_php() {
+	local sub="${1:-list}" v
+	case "$sub" in
+		list) for v in $(php_versions_installed); do echo "  PHP $v  сайтов: $(grep -l "^PHP=\"$v\"" "$LBX_SITES"/*.conf 2>/dev/null | wc -l)"; done ;;
+		add)
+			v="${2:-}"
+			[[ " ${PHP_CHOICES[*]} " == *" $v "* ]] || { ui_error "Укажите версию: $(printf '%s\n' "${PHP_CHOICES[@]}" | sort -V | tr '\n' ' ')"; return 1; }
+			php_installed "$v" && { ui_info "PHP $v уже установлен"; return 0; }
+			ui_step "Ставлю PHP $v"
+			if php_setup "$v" >>"$LBX_LOG" 2>&1; then ui_success "PHP $v установлен"; warn_show; else warn_show; ui_error "Не получилось, подробности в $LBX_LOG"; return 1; fi ;;
+		ext)
+			v="${2:-}"
+			if [[ -z "$v" ]]; then for v in $(php_versions_installed); do phpext_list "$v"; done; return 0; fi
+			case "${4:-}" in
+				"") phpext_list "$v" ;;
+				on) phpext_set "$v" "${3:-}" y ;;
+				off) phpext_set "$v" "${3:-}" n ;;
+				*) ui_error "Нужно on или off: luckybx php ext $v ${3:-imagick} on"; return 1 ;;
+			esac ;;
+		*) ui_error "Неизвестная команда: php $sub"; return 1 ;;
+	esac
+}
+
+cmd_backup() {
+	case "${1:-}" in
+		run)
+			if [[ -n "${2:-}" ]]; then backup_run "${2,,}"
+			elif offsite_on; then cmd_offsite run
+			else backup_run_all; fi ;;
+		offsite) shift; cmd_offsite "$@" ;;
+		list|"") backup_list "${2:+${2,,}}" ;;
+		restore) [[ -n "${2:-}" ]] || { ui_error "Укажите домен: luckybx backup restore домен [копия]"; return 1; }; backup_restore "${2,,}" "${3:-}" ;;
+		schedule) backup_schedule "${2:-}" "${3:-03:30}" ;;
+		*) ui_error "Неизвестная команда: backup $1"; return 1 ;;
+	esac
+}
+
+menu_backup() {
+	local ids=()
+	while true; do
+		mapfile -t UI_MENU_HEAD < <(backup_schedule | sed 's/^  //; s/^к/К/; s/^с/С/')
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Резервные копии" 1 "Сделать копию сайта сейчас" "Сделать копию всех сайтов сейчас" "" "Список копий" "Восстановить сайт из копии" "" \
+			"Копии по расписанию$T$(backup_short)" "Копии на другом сервере или в облаке$T$(offsite_short)"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1) pick_site && backup_run "$PICKED" ;;
+			2) backup_run_all ;;
+			3) ui_clear; backup_list ;;
+			4)
+				pick_site || { [[ -n "$(site_list)" ]] || ui_pause; continue; }
+				mapfile -t ids < <(backup_list_ids "$PICKED" | sort -r)
+				((${#ids[@]})) || { ui_info "У $PICKED копий нет"; ui_pause; continue; }
+				UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "Какая копия" 1 "${ids[@]}"
+				((UI_MENU_CHOICE == 0)) && continue
+				backup_restore "$PICKED" "${ids[UI_MENU_CHOICE-1]}" ;;
+			5)
+				UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "Копии по расписанию" 1 "Включить: каждый день" "Выключить"
+				case $UI_MENU_CHOICE in
+					1) ui_input "Во сколько (ЧЧ:ММ)" "$(conf_get LBX_BACKUP_AT 03:30)"; backup_schedule on "$UI_INPUT" ;;
+					2) backup_schedule off ;;
+				esac ;;
+			6) menu_offsite; continue ;;
+		esac
+		ui_pause
+	done
+}
+
+menu_offsite() {
+	local rows=() ids=() d
+	while true; do
+		mapfile -t UI_MENU_HEAD < <(offsite_status | sed 's/^  //; s/^к/К/')
+		if ! offsite_on; then
+			UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"; UI_MENU_HEAD=("Копии шифруются и уходят с этого сервера. Пропадёт сервер, сайты останутся.")
+			ui_menu "Копии вне сервера" 1 "На другой сервер по SSH" "В облако S3: Яндекс Облако, Selectel и другие" "В папку: подключённый диск или сетевая папка"
+			case $UI_MENU_CHOICE in
+				0) return ;;
+				1)
+					ui_input "Куда (пользователь@сервер)"; d="$UI_INPUT"; [[ -n "$d" ]] || continue
+					ui_input "Порт SSH" 22; rows=("$UI_INPUT"); ui_input "Папка на том сервере" "luckybx-$(hostname -s)"
+					cmd_offsite sftp "$d" "$UI_INPUT" --port "${rows[0]}" ;;
+				2)
+					ui_input "Адрес с бакетом (https://storage.yandexcloud.net/бакет)"; d="$UI_INPUT"; [[ -n "$d" ]] || continue
+					ui_input "Регион (если не знаете, оставьте пустым)"
+					if [[ -n "$UI_INPUT" ]]; then cmd_offsite s3 "$d" --region "$UI_INPUT"; else cmd_offsite s3 "$d"; fi ;;
+				3) ui_input "Папка" /mnt/backup; cmd_offsite dir "$UI_INPUT" ;;
+			esac
+		else
+			UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+			ui_menu "Копии вне сервера" 1 "Отправить копии всех сайтов сейчас" "Список копий" "Восстановить сайт из копии" "" \
+				"Проверить копии" "Показать пароль от копий" "Больше не отправлять"
+			case $UI_MENU_CHOICE in
+				0) return ;;
+				1) cmd_offsite run ;;
+				2) ui_clear; offsite_list ;;
+				3)
+					mapfile -t rows < <(offsite_snapshots "" | sort -t$'\t' -k2,2r)
+					((${#rows[@]})) || { ui_info "Копий нет"; ui_pause; continue; }
+					ids=(); for d in "${rows[@]:0:30}"; do ids+=("$(awk -F'\t' -v h="$(hostname -f)" '{print $4 "  " $2 "  " $5 ($3 == h ? "" : "  с сервера " $3)}' <<<"$d")"); done
+					UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "Какая копия" 1 "${ids[@]}"
+					((UI_MENU_CHOICE == 0)) && continue
+					d="${rows[UI_MENU_CHOICE-1]}"
+					cmd_offsite restore "$(cut -f4 <<<"$d")" "$(cut -f1 <<<"$d")" ;;
+				4) cmd_offsite check ;;
+				5) offsite_key ;;
+				6) ui_confirm "Больше не отправлять копии с сервера? Отправленные останутся." n && offsite_off ;;
+			esac
+		fi
+		ui_pause
+	done
+}
+
+cmd_server() {
+	case "${1:-}" in
+		"") server_info ;;
+		update) server_update ;;
+		reboot) server_reboot ;;
+		shutdown) server_shutdown ;;
+		bitrix-password) bitrix_password ;;
+		bitrix-key) bitrix_key "${2:-}" ;;
+		timezone) server_timezone "${2:-}" ;;
+		hostname) server_hostname "${2:-}" ;;
+		tune) server_tune "${2:-}" ;;
+		login-menu) login_menu "${2:-}" ;;
+		*) ui_error "Неизвестная команда: server $1"; return 1 ;;
+	esac
+}
+
+menu_server() {
+	while true; do
+		mapfile -t UI_MENU_HEAD < <(server_info | sed 's/^  //' | grep -v -e '^Имя сервера:' -e '^Часовой пояс:')
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Сервер" 1 "Обновить пакеты" "Службы: остановить, запустить, перезапустить" "Заново рассчитать настройки под память и ядра" "Обновить LuckyBX$T$LBX_VERSION" "" \
+			"Часовой пояс$T$(os_timezone)" "Имя сервера$T$(hostname -f 2>/dev/null || hostname)" \
+			"Пароль пользователя bitrix (SSH и SFTP)" "Добавить ключ SSH пользователю bitrix" \
+			"Меню при входе в терминал$T$([[ -f "$LOGIN_HOOK" ]] && echo вкл || echo выкл)" "" \
+			"Перезагрузить" "Выключить сервер"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1) server_update ;;
+			2) menu_services; continue ;;
+			3) ui_clear; server_tune ;;
+			4)
+				# после обновления меню продолжает уже новая версия
+				if self_update && [[ "$(su_version_of "$LBX_OPT")" != "$LBX_VERSION" ]]; then
+					ui_pause; exec 9>&-; exec "$LBX_OPT/luckybx"
+				fi ;;
+			5) ui_input "Часовой пояс" "$(os_timezone)"; server_timezone "$UI_INPUT" ;;
+			6) ui_input "Имя сервера" "$(hostname -f)"; server_hostname "$UI_INPUT" ;;
+			7) bitrix_password ;;
+			8) bitrix_key ;;
+			9) if [[ -f "$LOGIN_HOOK" ]]; then login_menu off; else login_menu on; fi ;;
+			10) server_reboot ;;
+			11) server_shutdown ;;
+		esac
+		ui_pause
+	done
+}
+
+cmd_service() {
+	case "${1:-}" in
+		""|list) service_list ;;
+		start|stop|restart) [[ -n "${2:-}" ]] || { ui_error "Укажите службу: ${SERVICES[*]}"; return 1; }; service_do "$1" "$2" ;;
+		*) ui_error "Нужно: luckybx service [list|start|stop|restart ИМЯ]"; return 1 ;;
+	esac
+}
+
+menu_services() {
+	local s items=() keys=()
+	for s in "${SERVICES[@]}"; do [[ -n "$(service_units "$s")" ]] && { keys+=("$s"); items+=("$s — ${SERVICE_TITLE[$s]}"); }; done
+	while true; do
+		mapfile -t UI_MENU_HEAD < <(service_list | sed 's/^  //')
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"; ui_menu "Какая служба" 1 "${items[@]}"
+		((UI_MENU_CHOICE == 0)) && return
+		s="${keys[UI_MENU_CHOICE-1]}"
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "${SERVICE_TITLE[$s]}" 1 "Перезапустить" "Остановить" "Запустить"
+		case $UI_MENU_CHOICE in
+			1) service_do restart "$s" ;; 2) service_do stop "$s" ;; 3) service_do start "$s" ;;
+		esac
+		ui_pause
+	done
+}
+
+cmd_comp() {
+	case "${2:-}" in
+		"") comp_list ;;
+		on) comp_set "$1" y ;;
+		off) comp_set "$1" n ;;
+		*) ui_error "Нужно on или off: luckybx comp $1 on"; return 1 ;;
+	esac
+}
+
+# --- короткие значения для пунктов меню: «Подпись<TAB>значение» -------------------------------
+T=$'\t'
+onoff() { [[ "$1" == y ]] && echo вкл || echo выкл; }
+backup_short() { systemctl is-enabled -q luckybx-backup.timer 2>/dev/null && echo "каждый день в $(conf_get LBX_BACKUP_AT)" || echo "по расписанию выкл"; }
+notify_short() {
+	local w=()
+	[[ -n "$(conf_get LBX_NOTIFY_EMAIL)" ]] && w+=(почта)
+	[[ -n "$(conf_get LBX_TG_TOKEN)" ]] && w+=(Telegram)
+	((${#w[@]})) && (IFS=,; echo "${w[*]}" | sed 's/,/, /') || echo "не настроены"
+}
+cert_short() { local c; c=$(cert_type_text "$1"); echo "${c%% (*}"; }
+mail_short() {
+	if [[ "$(site_get "$1" MAIL_MODE local)" == smtp ]]; then echo "SMTP $(site_get "$1" SMTP_HOST)"
+	else echo "postfix$([[ "$(conf_get LBX_MAIL y)" == y ]] || echo ', выключен')"; fi
+}
+cache_short() {
+	local d="$1"; [[ -n "$(site_link "$d")" ]] && d=$(site_link "$d")
+	if [[ "$(site_get "$d" CACHE redis)" == files ]]; then echo файлы
+	elif [[ "$(comp_state cache)" == y ]]; then echo Redis
+	else echo "файлы, Redis выключен"; fi
+}
+
+# сводка над меню сайта: как отвечает, на чём работает и что ещё надо сделать
+menu_site_head() {
+	local d="$1" code main ct
+	code=$(site_http_code "$d"); main=$(site_link "$d"); ct=$(site_get "$d" CERT_TYPE)
+	UI_MENU_HEAD=("Ответ $([[ "$code" == 000 ]] && echo нет || echo "$code") · PHP $(site_get "$d" PHP) · сертификат $(cert_short "$d")")
+	if [[ -n "$main" ]]; then
+		UI_MENU_HEAD+=("Работает на ядре и базе сайта $main · кеш $(cache_short "$d")")
+	else
+		UI_MENU_HEAD+=("Перенаправление на https $(onoff "$(site_opt_get "$d" https_redirect)") · кеш $(cache_short "$d") · cron $(onoff "$(site_opt_get "$d" cron)")")
+		if [[ ! -f "$(site_base "$d")/www/bitrix/.settings.php" ]]; then
+			UI_MENU_HEAD+=("${UI_Y}! Битрикс ещё не установлен: откройте сайт в браузере и пройдите мастер${UI_NC}")
+			# то, что мастер спросит на шаге базы, чтобы не ходить за этим в «Сведения»
+			UI_MENU_HEAD+=("Для мастера: база $(site_get "$d" DB_NAME), пользователь $(site_get "$d" DB_USER), пароль $(site_get "$d" DB_PASS)")
+		elif [[ -z "$(site_get "$d" FINISHED)" ]]; then
+			UI_MENU_HEAD+=("${UI_Y}! После мастера Битрикса выполните «Настроить после установки Битрикса»${UI_NC}")
+		fi
+	fi
+	[[ "$ct" == letsencrypt || "$ct" == own ]] \
+		|| UI_MENU_HEAD+=("${UI_Y}! Сертификат самоподписанный: браузер предупредит посетителей, а проверка системы Битрикса по https не пройдёт${UI_NC}")
+	return 0
+}
+
+# menu_toggles ЗАГОЛОВОК функция-состояния функция-установки ключ:подпись ...
+# Пункт с отметкой [x] или [ ]; номер переключает его, 0 возвращает назад.
+menu_toggles() {
+	local title="$1" getf="$2" setf="$3"; shift 3
+	local keys=() labels=() kv items k i want
+	for kv in "$@"; do keys+=("${kv%%:*}"); labels+=("${kv#*:}"); done
+	while true; do
+		items=()
+		for i in "${!keys[@]}"; do
+			if [[ "$($getf "${keys[i]}")" == y ]]; then items+=("[x] ${labels[i]}"); else items+=("[ ] ${labels[i]}"); fi
+		done
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"; ui_menu "$title" 0 "${items[@]}"
+		((UI_MENU_CHOICE == 0)) && return
+		k="${keys[UI_MENU_CHOICE-1]}"
+		if [[ "$($getf "$k")" == y ]]; then want=n; else want=y; fi
+		if ui_confirm "$([[ $want == y ]] && echo Включить || echo Выключить): ${labels[UI_MENU_CHOICE-1]}?" y; then
+			$setf "$k" "$want"
+			ui_pause
+		fi
+	done
+}
+
+# для menu_toggles: функции с одним ключом, сайт берётся из MENU_SITE
+menu_phpext_get() { phpext_state "$MENU_PHP" "$1"; }
+menu_phpext_set() { phpext_set "$MENU_PHP" "$1" "$2"; }
+
+menu_php() {
+	local vers=() e args=()
+	while true; do
+		mapfile -t UI_MENU_HEAD < <(cmd_php list | sed 's/^  //')
+		mapfile -t vers < <(php_versions_installed)
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Версии PHP" 1 "Расширения PHP" "Поставить ещё одну версию PHP"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1)
+				MENU_PHP="${vers[0]}"
+				if ((${#vers[@]} > 1)); then UI_MENU_CLEAR=1; ui_menu "Для какой версии" 1 "${vers[@]}"; MENU_PHP="${vers[UI_MENU_CHOICE-1]}"; fi
+				args=(); for e in "${PHPEXTS[@]}"; do args+=("$e:$e — ${PHPEXT_TITLE[$e]}"); done
+				menu_toggles "Расширения PHP $MENU_PHP" menu_phpext_get menu_phpext_set "${args[@]}" ;;
+			2)
+				local items=() pv
+				php_offer
+				for pv in "${PHP_OFFER[@]}"; do items+=("PHP $pv — $(php_installed "$pv" && echo 'уже стоит' || echo "${PHP_NOTE[$pv]}")"); done
+				UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"
+				ui_menu "Какую версию поставить" 1 "${items[@]}"
+				((UI_MENU_CHOICE == 0)) && continue
+				pv="${PHP_OFFER[UI_MENU_CHOICE-1]}"
+				ui_confirm "Поставить PHP $pv? Это займёт около минуты." y && cmd_php add "$pv"
+				ui_pause ;;
+		esac
+	done
+}
+
+menu_site_opt_get() { site_opt_get "$MENU_SITE" "$1"; }
+menu_site_opt_set() { site_opt_set "$MENU_SITE" "$1" "$2"; }
+
+menu_site_cert() {
+	local d="$1"
+	UI_MENU_HEAD=("Сейчас: $(cert_type_text "$d")")
+	UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+	ui_menu "Сертификат $d" 1 "Выпустить Let's Encrypt (бесплатно, продлевается сам)" "Поставить свой сертификат" "Вернуть самоподписанный"
+	case $UI_MENU_CHOICE in
+		1) cert_le "$d" ;;
+		2) ui_input "Путь к файлу сертификата (PEM, с цепочкой)"; local c="$UI_INPUT"
+		   ui_input "Путь к файлу ключа"; cert_own "$d" "$c" "$UI_INPUT" ;;
+		3) cert_self "$d" ;;
+	esac
+}
+
+menu_site_mail() {
+	local d="$1" h p u f
+	mapfile -t UI_MENU_HEAD < <(site_mail_show "$d" | sed 's/^  //')
+	UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+	ui_menu "Почта сайта $d" 1 "Отправлять через внешний SMTP (Яндекс, Mail.ru, свой сервер)" "Отправлять через локальный postfix" "Отправить тестовое письмо"
+	case $UI_MENU_CHOICE in
+		1) ui_input "Сервер SMTP, например smtp.yandex.ru"; h="$UI_INPUT"
+		   ui_input "Порт (465 или 587)" 465; p="$UI_INPUT"
+		   ui_input "Пользователь (обычно полный адрес почты)"; u="$UI_INPUT"
+		   ui_input "Адрес отправителя" "$u"; f="$UI_INPUT"
+		   site_mail_smtp "$d" "$h" "$p" "$u" "$f" ;;
+		2) site_mail_local "$d" ;;
+		3) ui_input "Куда отправить"; site_mail_test "$d" "$UI_INPUT" ;;
+	esac
+}
+
+menu_site_protect() {
+	local d="$1"
+	while true; do
+		mapfile -t UI_MENU_HEAD < <({ site_admin_ip "$d" list
+			[[ -n "$(site_get "$d" FINISHED)" && -z "$(site_link "$d")" ]] && site_activity "$d"; } 2>&1 \
+			| sed -E $'s/\033\\[[0-9;]*m//g; s/^ *//; s/^\\[i\\] //' | grep .)
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Защита $d" 1 "Разрешить вход в админку с адреса" "Убрать адрес из списка" "Открыть админку для всех" "" \
+			"Фильтр активности: поднять порог" "Фильтр активности: выключить" "Фильтр активности: включить" "" \
+			"Сменить пароль администратора Битрикса" "Сменить пароль базы сайта"
+		case $UI_MENU_CHOICE in
+			7) site_admin_password "$d" ;;
+			8) ui_confirm "Сменить пароль базы $d? Сайт на секунду может ответить ошибкой базы." y && site_db_password "$d" ;;
+			0) return ;;
+			1) ui_input "Адрес или сеть, например 203.0.113.5 (пусто — отмена)"; [[ -n "$UI_INPUT" ]] && site_admin_ip "$d" add "$UI_INPUT" ;;
+			2) ui_input "Какой адрес убрать (пусто — отмена)"; [[ -n "$UI_INPUT" ]] && site_admin_ip "$d" del "$UI_INPUT" ;;
+			3) ui_confirm "Открыть /bitrix/admin/ для всех адресов?" n && site_admin_ip "$d" off ;;
+			4) ui_input "Сколько запросов за 10 секунд разрешить с одного адреса" 80; site_activity "$d" "$UI_INPUT" ;;
+			5) site_activity "$d" off ;;
+			6) site_activity "$d" on ;;
+		esac
+		ui_pause
+	done
+}
+
+menu_site_search() {
+	local d="$1"
+	while true; do
+		mapfile -t UI_MENU_HEAD < <(site_search "$d" status 2>&1 | sed -E $'s/\033\\[[0-9;]*m//g; s/^ *//; s/^\\[i\\] //' | grep .)
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Поиск $d" 1 "Встроенный: свой индекс Битрикса" "Полнотекстовый в базе, без отдельной программы" \
+			"Sphinx$T$([[ "$(comp_state sphinx)" == y ]] && echo "включён на сервере" || echo "на сервере выключен")" \
+			"OpenSearch$T$([[ "$(comp_state search)" == y ]] && echo "включён на сервере" || echo "на сервере выключен")" "" \
+			"Собрать индекс заново" "Добавить в индекс только изменения"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1) search_confirm && site_search "$d" bitrix ;;
+			2) search_confirm && site_search "$d" mysql ;;
+			3) if [[ "$(comp_state sphinx)" != y ]]; then
+				ui_confirm "Sphinx на сервере выключен. Включить? Он скачается, это около 40 МБ." y && comp_set sphinx y
+			   fi
+			   [[ "$(comp_state sphinx)" == y ]] && search_confirm && site_search "$d" sphinx ;;
+			4) if [[ "$(comp_state search)" != y ]]; then
+				ui_confirm "OpenSearch на сервере выключен. Включить? Он займёт около 800 МБ памяти." n && comp_set search y
+			   fi
+			   [[ "$(comp_state search)" == y ]] && search_confirm && site_search "$d" opensearch ;;
+			5) search_confirm && site_search "$d" reindex ;;
+			6) site_search "$d" reindex quick ;;
+		esac
+		ui_pause
+	done
+}
+search_confirm() { ui_confirm "Индекс соберётся заново. Пока он собирается, поиск на сайте находит не всё. Продолжить?" y; }
+search_short() { [[ -n "$(site_get "$1" FINISHED)$(site_link "$1")" ]] && site_search_text "$1"; }
+
+menu_site_one() { # действия с одним сайтом
+	local d="$1" o args=() fin
+	while true; do
+		menu_site_head "$d"
+		fin=$(site_get "$d" FINISHED)
+		if [[ -n "$(site_link "$d")" ]]; then fin="у основного сайта"; elif [[ -n "$fin" ]]; then fin="сделано $fin"; else fin="не сделано"; fi
+		# идущее обновление видно сразу: пока оно не кончится, настройку после установки не запустить
+		local upd="Обновить Битрикс" cln="Клонировать под новым доменом"
+		if [[ -n "$(site_link "$d")" ]]; then
+			# у связанного сайта ядро и база основного: обновляется и клонируется основной
+			upd+="${T}у основного сайта"; cln+="${T}у основного сайта"
+		elif systemctl is-active -q "$(site_update_unit "$d")" 2>/dev/null; then
+			upd+="${T}идёт с $(systemctl show -p ActiveEnterTimestamp --value "$(site_update_unit "$d")" | awk '{print substr($3, 1, 5)}')"
+		fi
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Сайт $d" 1 \
+			"Сведения: пути, база, пароль" "Опции сайта" "Защита: доступ к админке, фильтр активности" "" \
+			"Сертификат и https$T$(cert_short "$d")" "Почта сайта$T$(mail_short "$d")" "Версия PHP$T$(site_get "$d" PHP)" "Кеш Битрикса$T$(cache_short "$d")" "Поиск$T$(search_short "$d")" "" \
+			"$upd" "Настроить после установки Битрикса$T$fin" "$cln" "" \
+			"Отключить сайт"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1) ui_clear; site_info "$d"; ui_pause ;;
+			2) MENU_SITE="$d"; args=()
+			   for o in "${SITE_OPTS[@]}"; do args+=("$o:${SITE_OPT_TITLE[$o]}"); done
+			   menu_toggles "Опции сайта $d" menu_site_opt_get menu_site_opt_set "${args[@]}" ;;
+			3) menu_site_protect "$d" ;;
+			4) menu_site_cert "$d"; ui_pause ;;
+			5) menu_site_mail "$d"; ui_pause ;;
+			6)
+				local pvs=(); mapfile -t pvs < <(php_versions_installed)
+				UI_MENU_HEAD=("Сейчас: PHP $(site_get "$d" PHP)")
+				UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "Перевести $d на" 1 "${pvs[@]}"
+				((UI_MENU_CHOICE == 0)) || { ui_confirm "Перевести $d на PHP ${pvs[UI_MENU_CHOICE-1]}?" y && site_php_set "$d" "${pvs[UI_MENU_CHOICE-1]}"; }
+				ui_pause ;;
+			7)
+				UI_MENU_HEAD=("Сейчас: $(site_cache_text "$d")")
+				UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "Где хранить кеш $d" 1 "В Redis" "В файлах"
+				case $UI_MENU_CHOICE in 1) site_cache "$d" redis ;; 2) site_cache "$d" files ;; esac
+				ui_pause ;;
+			8) menu_site_search "$d" ;;
+			9)
+				site_update "$d" check && ui_confirm "Поставить обновления фоном? Перед этим будет дамп базы." y && site_update "$d"
+				ui_pause ;;
+			10) site_finish "$d"; ui_pause ;;
+			11) ui_input "Домен копии (пусто — отмена)"; [[ -n "$UI_INPUT" ]] && site_clone "$d" "$UI_INPUT"; ui_pause ;;
+			12)
+				UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"
+				ui_menu "Что сделать с сайтом $d" 1 "Отключить: файлы и дамп базы в корзину, сайт можно вернуть" "Удалить совсем, без копии"
+				case $UI_MENU_CHOICE in
+					1) site_del_ask "$d" ;;
+					2) site_del_ask "$d" purge ;;
+					*) continue ;;
+				esac
+				ui_pause
+				site_exists "$d" || return ;;
+		esac
+	done
+}
+
+pick_site() { # выбор сайта из списка -> PICKED; если сайт один, он и выбран
+	local list=(); mapfile -t list < <(site_list)
+	PICKED=""
+	((${#list[@]})) || { ui_info "Сайтов пока нет"; return 1; }
+	((${#list[@]} == 1)) && { PICKED="${list[0]}"; return 0; }
+	UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"; ui_menu "Какой сайт" 1 "${list[@]}"
+	((UI_MENU_CHOICE == 0)) && return 1
+	PICKED="${list[UI_MENU_CHOICE-1]}"
+}
+
+menu_import() {
+	local dom from
+	ui_input "Домен сайта на новом сервере (пусто — отмена)"; dom="${UI_INPUT,,}"
+	[[ -n "$dom" ]] || return 0
+	ui_input "Старый сервер: root@адрес (вход по ключу или паролю) или каталог с копией файлов"; from="$UI_INPUT"
+	[[ -n "$from" ]] || return 0
+	local args=(--from "$from")
+	if [[ "$from" == /* ]]; then
+		ui_input "Файл дампа базы (.sql, .sql.gz или .sql.zst)"; [[ -n "$UI_INPUT" ]] || return 0; args+=(--dump "$UI_INPUT")
+	else
+		ui_input "Порт SSH" 22; args+=(--port "$UI_INPUT")
+		ui_input "Каталог сайта на старом сервере (пусто — найти самому: BitrixVM, /var/www)"; [[ -n "$UI_INPUT" ]] && args+=(--path "$UI_INPUT")
+	fi
+	ui_input "Домен на старом сервере" "$dom"; [[ "${UI_INPUT,,}" != "$dom" ]] && args+=(--old-domain "$UI_INPUT")
+	site_import "$dom" "${args[@]}"
+}
+
+menu_sites() {
+	local php list=() first
+	while true; do
+		mapfile -t list < <(site_list)
+		if ((${#list[@]})); then mapfile -t UI_MENU_HEAD < <(site_list_show | sed 's/^  //'); else UI_MENU_HEAD=("Сайтов пока нет"); fi
+		first="Выбрать сайт: настройки, сертификат, сведения"
+		((${#list[@]} == 1)) && first="Сайт ${list[0]}: настройки, сертификат, сведения"
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Сайты" 1 "$first" "Создать сайт" "Перенести сайт с другого сервера" "" "Проверить все сайты"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1)
+				if pick_site; then menu_site_one "$PICKED"; elif ((${#list[@]} == 0)); then ui_pause; fi
+				continue ;;
+			4) ui_clear; site_check ;;
+			2)
+				ui_input "Домен сайта без http:// (пусто — отмена)"
+				[[ -n "$UI_INPUT" ]] || continue
+				local dom="${UI_INPUT,,}" vers=(); mapfile -t vers < <(php_versions_installed)
+				site_valid_domain "$dom" || { ui_warn "Нужно доменное имя, например shop.example.ru"; ui_pause; continue; }
+				php="${vers[0]}"
+				if ((${#vers[@]} > 1)); then
+					UI_MENU_CLEAR=1; UI_MENU_ZERO="Отмена"; ui_menu "Версия PHP" 1 "${vers[@]}"
+					((UI_MENU_CHOICE == 0)) && continue
+					php="${vers[UI_MENU_CHOICE-1]}"
+				fi
+				wizard_ask_distro 1 || continue
+				ui_confirm "Создать сайт $dom (PHP $php, дистрибутив $WIZ_DISTRO)?" y || continue
+				site_add "$dom" --php "$php" --distro "$WIZ_DISTRO" ;;
+			3) menu_import ;;
+		esac
+		ui_pause
+	done
+}
+
+menu_monitor() {
+	while true; do
+		UI_MENU_HEAD=("Уведомления: $(notify_where)" "Проверка каждые 15 минут: $(onoff "$(comp_state monitor)")")
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+		ui_menu "Проверка сервера и уведомления" 1 "Проверить сейчас" "Ночное обслуживание сейчас" "" \
+			"Уведомления на почту$T$(conf_get LBX_NOTIFY_EMAIL нет)" "Уведомления в Telegram$T$([[ -n "$(conf_get LBX_TG_TOKEN)" ]] && echo вкл || echo нет)" \
+			"Отправить проверочное сообщение" "Выключить уведомления"
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1) ui_clear; maint_check ;;
+			2) maint_run && ui_success "Обслуживание выполнено, подробности в $LBX_LOG" ;;
+			3) ui_input "Адрес почты" "$(conf_get LBX_NOTIFY_EMAIL)"; [[ -n "$UI_INPUT" ]] && notify_cmd email "$UI_INPUT" ;;
+			4) ui_input "Токен бота (от @BotFather)"; local tok="$UI_INPUT"
+			   ui_input "ID чата (у @userinfobot)"; [[ -n "$tok" && -n "$UI_INPUT" ]] && notify_cmd telegram "$tok" "$UI_INPUT" ;;
+			5) notify_cmd test ;;
+			6) ui_confirm "Выключить уведомления?" n && notify_cmd off ;;
+		esac
+		ui_pause
+	done
+}
+
+menu_main() { # menu_main [login]
+	local lang_item=()
+	lang_ready && lang_item=("Язык / Language$T$(lang_name)")
+	while true; do
+		server_panel
+		local c on=0
+		for c in "${COMPS[@]}"; do [[ "$(comp_state "$c")" == y ]] && ((on++)); done
+		UI_MENU_HEAD=("${PANEL_LINES[@]}")
+		UI_MENU_CLEAR=1; UI_MENU_ZERO="Выход"
+		ui_menu "LuckyBX $LBX_VERSION" 1 "Состояние сервера" "Сайты${T}всего $(site_list | wc -l)" "" \
+			"Компоненты сервера: включить и выключить$T$on из ${#COMPS[@]} включены" "PHP: версии и расширения$T$(php_versions_installed | paste -sd ' ')" \
+			"Сервер: обновление, перезагрузка, часовой пояс, настройки" "" \
+			"Резервные копии$T$(backup_short)" "Проверка сервера и уведомления$T$(notify_short)" ${lang_item[@]+"${lang_item[@]}"}
+		case $UI_MENU_CHOICE in
+			0) return ;;
+			1) ui_clear; cmd_status; ui_pause ;;
+			2) menu_sites ;;
+			3) local c args=(); for c in "${COMPS[@]}"; do args+=("$c:${COMP_TITLE[$c]}"); done
+			   menu_toggles "Компоненты сервера" comp_state comp_set "${args[@]}" ;;
+			5) menu_server ;;
+			6) menu_backup ;;
+			4) menu_php ;;
+			7) menu_monitor ;;
+			8) menu_lang "${1:-}" ;;
+		esac
+	done
+}
+
+# язык меняется сразу: меню открывается заново уже на новом
+menu_lang() { # menu_lang [login]
+	UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
+	ui_menu "Язык / Language" "$([[ "$(lang_now)" == en ]] && echo 2 || echo 1)" "Русский" "English"
+	case $UI_MENU_CHOICE in 1) lang_set ru ;; 2) lang_set en ;; *) return 0 ;; esac
+	unset LBX_LANG
+	exec "$LBX_CODE/luckybx" ${1:+"$1"}
+}
+
+# --yes в любом месте: не задавать вопросов
+_a=(); for x in "$@"; do if [[ "$x" == --yes ]]; then LBX_YES=1; else _a+=("$x"); fi; done; set -- "${_a[@]}"
+case "${1:-}" in
+	-h|--help|help) usage; exit 0 ;;
+	version|--version) echo "$LBX_VERSION"; exit 0 ;;
+esac
+require_root
+os_detect || { echo "ОС не определена" >&2; exit 1; }
+core_init
+
+# Ctrl+C в меню или посреди действия: выходим с понятным сообщением
+trap 'echo; ui_warn "Прервано. Если действие не успело закончиться, просто повторите его."; exit 130' INT
+case "${1:-}" in
+	"") menu_main ;;
+	# вход root в терминал (/etc/profile.d/luckybx.sh): меню, выход из него оставляет в консоли
+	login) menu_main login; echo "Меню снова: luckybx" ;;
+	status) cmd_status ;;
+	check) maint_check ;;
+	sphinx-rescue) sphinx_rescue ;;   # запускает systemd, когда Sphinx не поднялся
+	# этап установки отдельным процессом, его зовёт run_stage: здесь set -e в этапе работает
+	stage-run) [[ -n "${2:-}" && -n "${LBX_STAGE_TITLE[${2:-}]:-}" ]] || { echo "Нет этапа «${2:-}»" >&2; exit 2; }
+		"stage_$2"; exit $? ;;
+	notify) shift; notify_cmd "$@" ;;
+	maint) shift; case "${1:-}" in run) maint_run ;; check-notify) maint_notify_changes ;; *) ui_error "Нужно: luckybx maint run"; exit 1 ;; esac ;;
+	site) shift; cmd_site "$@" ;;
+	php) shift; cmd_php "$@" ;;
+	comp) shift; cmd_comp "${1:-}" "${2:-}" ;;
+	server) shift; cmd_server "$@" ;;
+	self-update) shift; self_update "${1:-}" ;;
+	service) shift; cmd_service "$@" ;;
+	protect) shift; case "${1:-}" in ""|status) protect_status ;; unban) protect_unban "${2:-}" ;; *) ui_error "Нужно: luckybx protect [unban АДРЕС]" ;; esac ;;
+	backup) shift; cmd_backup "$@" ;;
+	lang) lang_cmd "${2:-}" ;;
+	*) ui_error "Неизвестная команда: $1"; usage; exit 1 ;;
+esac
