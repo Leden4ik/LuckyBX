@@ -174,7 +174,7 @@ The self-hosted Bitrix24 "System check" keeps one error: it must be installed on
 
 ## Documentation
 
-https://luckybx.luckyman.name/en/ in English, https://luckybx.luckyman.name in Russian. The source is in site/en/content and site/content, it is built with node site/build.mjs.
+https://luckybx.luckyman.name/en/ in English, https://luckybx.luckyman.name in Russian.
 
 ## License
 

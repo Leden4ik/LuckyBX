@@ -174,7 +174,7 @@ BitrixVM это сборка сервера от 1С-Битрикс. У вопр
 
 ## Документация
 
-https://luckybx.luckyman.name на русском, https://luckybx.luckyman.name/en/ на английском. Исходники в site/content и site/en/content, собираются командой node site/build.mjs.
+https://luckybx.luckyman.name на русском, https://luckybx.luckyman.name/en/ на английском.
 
 ## Лицензия
 

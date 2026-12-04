@@ -1,6 +1,10 @@
 # собирается из lang/en.txt: tools/lang.py build
 lang/en/
 
-# рабочие записи, только локально
+# рабочие файлы, только локально
 docs/
-site/dist/
+site/
+tests/
+tools/release.sh
+tools/lang.py
+lang/en.txt
