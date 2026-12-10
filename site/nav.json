@@ -32,7 +32,7 @@
 	"groups": [
 		{ "title": "Начало", "pages": ["why", "systems", "compare", "install", "quickstart", "menu", "checklist"] },
 		{ "title": "Сайты", "pages": ["site-new", "site-options", "cert", "mail", "cache", "search", "multisite", "import", "clone", "site-remove"] },
-		{ "title": "Сервер", "pages": ["components", "php", "database", "nginx", "push", "tuning", "services"] },
+		{ "title": "Сервер", "pages": ["components", "php", "database", "nginx", "push", "tuning", "network", "services"] },
 		{ "title": "Надёжность", "pages": ["backup", "security", "monitoring", "updates"] },
 		{ "title": "Справка", "pages": ["problems", "files", "commands", "faq"] }
 	]

@@ -32,6 +32,7 @@ fi
 . "$LBX_CODE/lib/comp.sh"
 . "$LBX_CODE/lib/mail.sh"
 . "$LBX_CODE/lib/server.sh"
+. "$LBX_CODE/lib/net.sh"
 . "$LBX_CODE/lib/phpext.sh"
 . "$LBX_CODE/lib/search.sh"
 . "$LBX_CODE/lib/sphinx.sh"
@@ -64,6 +65,8 @@ LuckyBX $LBX_VERSION, установка
   LBX_PHP="8.4"        версия PHP по умолчанию: 8.2, 8.3, 8.4, 8.5, 8.6
   LBX_DB="mariadb"     база: mariadb (MariaDB 11.8) или percona (Percona Server 8.4)
   LBX_TZ="Europe/Moscow"   часовой пояс
+  LBX_DNS="auto"       DNS-резолверы: auto (заменить неработающие), keep (не трогать) или адреса через пробел
+  LBX_IPV6="auto"      IPv6: auto, prefer4 (всегда IPv4 первым), off (выключить на интерфейсах), kernel (в ядре)
   LBX_PUSH="y"         push-сервер
   LBX_MAIL="y"         локальный postfix для писем с сайта
   LBX_FIREWALL="y"     файрвол
@@ -158,6 +161,12 @@ if [[ -n "$WIZ_SITE" && -z "$ONLY" ]] && ! site_exists "${WIZ_SITE,,}"; then
 	site_add "$WIZ_SITE" --distro "$WIZ_DISTRO" || exit 1
 fi
 [[ -z "$ONLY" ]] && conf_set LBX_FIRST_SITE ""
+# IPv6 в режимах off и kernel ещё раз: nginx и Redis поставились уже после этапа system
+if [[ "$(conf_get LBX_IPV6 auto)" != auto ]]; then
+	net_ipv6_apply >/dev/null
+	[[ "$(conf_get LBX_IPV6)" == kernel ]] && ! net_kernel_v6_off \
+		&& warn_later "IPv6 выключится в ядре после перезагрузки: luckybx server reboot"
+fi
 
 warn_show
 echo

@@ -3,9 +3,24 @@
 # Без вопросов (--unattended) те же ключи берутся из файла ответов или остаются по умолчанию.
 # На каждом шаге «0» возвращает на предыдущий, на первом шаге отменяет установку.
 
-WIZ_SITE=""; WIZ_DISTRO="none"
+WIZ_SITE=""; WIZ_DISTRO="none"; WIZ_DNS_BAD=""
 WIZ_STEPS=(wiz_profile wiz_php wiz_db wiz_timezone wiz_components wiz_site)
 WIZ_N=${#WIZ_STEPS[@]}
+
+# шаги про сеть только когда есть о чём спрашивать: резолвер не отвечает, у сервера есть внешний IPv6
+wiz_net_steps() {
+	local ns extra=()
+	if command -v dig >/dev/null; then
+		for ns in $(net_dns_upstream | head -n 3); do
+			[[ "$(net_dns_probe "$ns")" == ok ]] || WIZ_DNS_BAD+=" $ns"
+		done
+	fi
+	[[ -n "$WIZ_DNS_BAD" ]] && extra+=(wiz_dns)
+	ip -6 addr show scope global 2>/dev/null | grep -q inet6 && extra+=(wiz_ipv6)
+	((${#extra[@]})) || return 0
+	WIZ_STEPS=(wiz_profile wiz_php wiz_db wiz_timezone "${extra[@]}" wiz_components wiz_site)
+	WIZ_N=${#WIZ_STEPS[@]}
+}
 
 # версии PHP, которые можно выбрать: от самой старой, которую принимает Битрикс, до самой новой
 PHP_CHOICES=(8.4 8.5 8.6 8.3 8.2)
@@ -19,6 +34,7 @@ declare -A PHP_NOTE=(
 
 wizard_run() {
 	local i=0
+	wiz_net_steps
 	ui_header "LuckyBX $LBX_VERSION"
 	ui_info "Система: $OS_NAME, память $(mem_mb) МБ, ядер $(cpu_n)"
 	ui_info "На любом шаге 0 возвращает назад. Прервать установку можно и позже: Ctrl+C."
@@ -82,7 +98,9 @@ wiz_db() {
 		return 0
 	fi
 	UI_MENU_ZERO="Назад"
-	ui_menu "$(wiz_title "$1" "База данных")" 1 		"MariaDB 11.8 — по умолчанию" 		"Percona Server 8.4 — сборка MySQL, её использует BitrixVM"
+	ui_menu "$(wiz_title "$1" "База данных")" 1 \
+		"MariaDB 11.8 — по умолчанию" \
+		"Percona Server 8.4 — сборка MySQL, её использует BitrixVM"
 	case $UI_MENU_CHOICE in
 		0) return 1 ;;
 		1) conf_set LBX_DB mariadb ;;
@@ -109,6 +127,39 @@ wiz_timezone() {
 			if ! grep -qx "$UI_INPUT" <<<"$all"; then ui_warn "Нет такого часового пояса: $UI_INPUT"; wiz_timezone "$1"; return; fi
 			conf_set LBX_TZ "$UI_INPUT" ;;
 		*) conf_set LBX_TZ "${zones[UI_MENU_CHOICE-2]}" ;;
+	esac
+}
+
+wiz_dns() {
+	UI_MENU_ZERO="Назад"
+	UI_MENU_HEAD=("Не отвечают DNS-резолверы:$WIZ_DNS_BAD" "Через них не скачаются пакеты и обновления Битрикса")
+	ui_menu "$(wiz_title "$1" "DNS-резолверы")" 1 \
+		"Заменить неработающие рабочими (${NET_DNS_PUBLIC// /, })" "Указать свои" "Не трогать resolv.conf"
+	case $UI_MENU_CHOICE in
+		0) return 1 ;;
+		1) conf_set LBX_DNS auto ;;
+		2)
+			ui_input "Адреса через пробел, до трёх, например 1.1.1.1 77.88.8.8 (пусто — назад)"
+			[[ -n "$UI_INPUT" ]] || return 1
+			if ! net_dns_valid "$UI_INPUT"; then ui_warn "Это не похоже на адреса: $UI_INPUT"; wiz_dns "$1"; return; fi
+			conf_set LBX_DNS "$UI_INPUT" ;;
+		3) conf_set LBX_DNS keep ;;
+	esac
+}
+
+wiz_ipv6() {
+	UI_MENU_ZERO="Назад"
+	UI_MENU_HEAD=("У сервера есть внешний IPv6-адрес. Если у хостера IPv6 работает плохо, пакеты и письма зависают" \
+		"Поменять потом: luckybx server ipv6")
+	ui_menu "$(wiz_title "$1" "IPv6")" 1 \
+		"Как обычно: IPv4 первым, только если IPv6 у хостера не работает" "Всегда IPv4 первым, IPv6 не выключать" \
+		"Выключить IPv6 на интерфейсах" "Выключить IPv6 в ядре (после установки нужна перезагрузка)"
+	case $UI_MENU_CHOICE in
+		0) return 1 ;;
+		1) conf_set LBX_IPV6 auto ;;
+		2) conf_set LBX_IPV6 prefer4 ;;
+		3) conf_set LBX_IPV6 off ;;
+		4) net_grub_ready || { wiz_ipv6 "$1"; return; }; conf_set LBX_IPV6 kernel ;;
 	esac
 }
 
@@ -183,7 +234,10 @@ wizard_plan() {
 	for s in "${LBX_STAGES[@]}"; do
 		stage_wanted "$s" || continue
 		case "$s" in
-			system) ui_box_line "${LBX_STAGE_TITLE[$s]}, часовой пояс $(conf_get LBX_TZ "$(os_timezone)")" ;;
+			system)
+				ui_box_line "${LBX_STAGE_TITLE[$s]}, часовой пояс $(conf_get LBX_TZ "$(os_timezone)")"
+				[[ "$(conf_get LBX_DNS auto)" != auto ]] && ui_box_line "  DNS-резолверы: $(conf_get LBX_DNS)"
+				[[ "$(conf_get LBX_IPV6 auto)" != auto ]] && ui_box_line "  IPv6: $(conf_get LBX_IPV6)" ;;
 			php) ui_box_line "PHP $(conf_get LBX_PHP 8.4), PHP-FPM" ;;
 			database) ui_box_line "$(db_title)" ;;
 			redis) ui_box_line "Redis: основной и отдельный под кеш" ;;

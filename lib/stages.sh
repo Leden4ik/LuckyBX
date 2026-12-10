@@ -63,39 +63,9 @@ stage_system() {
 	systemd-tmpfiles --create /etc/tmpfiles.d/luckybx.conf
 	install -d -m 755 /var/lib/luckybx/acme
 	svc_on "$(os_cron_service)"
-	# один DNS-сервер: разовый сбой роняет обновления Битрикса на полпути
-	if (($(dns_count) < 2)); then dns_add_second; fi
-}
-
-# второй DNS-сервер туда, где его не перезапишут при перезагрузке
-# Сколько настоящих DNS-серверов. У systemd-resolved (Ubuntu) в /etc/resolv.conf одна строка 127.0.0.53,
-# это его посредник, а настоящие серверы в его собственном списке.
-dns_resolved() { grep -q '^nameserver 127\.0\.0\.53' /etc/resolv.conf 2>/dev/null && [[ -f /run/systemd/resolve/resolv.conf ]]; }
-dns_count() {
-	if dns_resolved; then grep -c '^nameserver' /run/systemd/resolve/resolv.conf; else grep -c '^nameserver' /etc/resolv.conf; fi
-}
-
-dns_add_second() {
-	local extra=8.8.8.8 con dev
-	grep -qs "^nameserver $extra" /etc/resolv.conf /run/systemd/resolve/resolv.conf && extra=1.1.1.1
-	if dns_resolved; then
-		install -d -m 755 /etc/systemd/resolved.conf.d
-		printf '# LuckyBX: второй DNS-сервер, чтобы обновления Битрикса не падали при сбое первого\n[Resolve]\nDNS=%s\n' "$extra" \
-			>/etc/systemd/resolved.conf.d/luckybx.conf
-		systemctl restart systemd-resolved && { echo "добавлен второй DNS-сервер $extra"; return 0; }
-	elif [[ $OS_FAMILY == el ]] && command -v nmcli >/dev/null; then
-		con=$(nmcli -t -f NAME,DEVICE con show --active | grep -v ':lo$' | head -1)
-		dev=${con##*:}; con=${con%%:*}
-		if [[ -n "$con" ]] && nmcli con mod "$con" +ipv4.dns "$extra" && nmcli dev reapply "$dev" >/dev/null; then
-			echo "добавлен второй DNS-сервер $extra"; return 0
-		fi
-	elif [[ -f /etc/resolv.conf && ! -L /etc/resolv.conf ]] && ! command -v resolvconf >/dev/null; then
-		# обычный файл, которым не управляет systemd-resolved или resolvconf
-		cp -p /etc/resolv.conf /etc/resolv.conf.luckybx-orig
-		echo "nameserver $extra" >>/etc/resolv.conf
-		echo "добавлен второй DNS-сервер $extra"; return 0
-	fi
-	warn_later "В системе один DNS-сервер, а добавить второй сам я не смог: файлом /etc/resolv.conf управляет другая программа. При сбое этого сервера обновления Битрикса упадут на полпути. Добавьте второй в настройках сети."
+	# резолверы: неработающие заменить, один дополнить вторым (LBX_DNS), и режим IPv6 (LBX_IPV6)
+	net_dns_apply || true
+	net_ipv6_apply || true
 }
 
 stage_repos() {

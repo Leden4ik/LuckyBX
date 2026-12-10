@@ -91,8 +91,13 @@ site_render_nginx() {
 # строки listen для IPv4 и, если он есть на сервере, IPv6: Let's Encrypt ходит и по AAAA-записи
 net_listen() {
 	echo "    listen $1;"
-	# у файлов в /proc размер всегда 0, поэтому проверяем содержимое, а не -s
-	grep -q . /proc/net/if_inet6 2>/dev/null && echo "    listen [::]:$1;"
+	if net_listen_v6_ok; then
+		echo "    listen [::]:$1;"
+	# IPv6 выключен в ядре: строку оставляем закомментированной той же меткой, что ставит
+	# net_listens_off, иначе после возврата IPv6 у сайта, созданного в это время, его не будет
+	elif [[ "$(conf_get LBX_IPV6 auto)" == kernel ]] || net_kernel_v6_off; then
+		echo "    ${NET_OFF_MARK}listen [::]:$1;"
+	fi
 	return 0
 }
 

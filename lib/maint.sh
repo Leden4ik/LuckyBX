@@ -98,6 +98,8 @@ maint_collect() {
 		echo "crit|backup-run|последний запуск резервного копирования упал: journalctl -u luckybx-backup -n 30"
 	fi
 	offsite_collect
+	net_dns_collect
+	net_ipv6_collect
 	return 0
 }
 

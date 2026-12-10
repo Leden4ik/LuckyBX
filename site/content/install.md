@@ -33,6 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyBX/main/get.sh | sudo
 5. Какие компоненты нужны.
 6. Создать ли первый сайт сразу.
 
+Ещё два вопроса появляются, только когда есть о чём спрашивать: что делать с DNS-резолверами, которые не отвечают, и как быть с IPv6, если у сервера есть внешний IPv6-адрес. Подробнее на странице [Сеть: DNS и IPv6](network.md).
+
 ![Первый вопрос установщика](img/install-step1.png)
 
 На любом шаге 0 возвращает назад. В конце установщик покажет план и начнёт работу только после подтверждения.
@@ -55,6 +57,8 @@ curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyBX/main/get.sh | sudo
 LBX_PHP="8.4"
 LBX_DB="mariadb"
 LBX_TZ="Europe/Moscow"
+LBX_DNS="auto"
+LBX_IPV6="auto"
 LBX_PUSH="y"
 LBX_MAIL="y"
 LBX_FIREWALL="y"

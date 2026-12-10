@@ -33,6 +33,8 @@ First the installer asks for the language: English or Russian. Then it asks six 
 5. Which components are needed.
 6. Whether to create the first site right away.
 
+Two more questions appear only when there is something to ask: what to do with DNS resolvers that do not answer, and what to do with IPv6 if the server has a public IPv6 address. More on the [Network: DNS and IPv6](network.md) page.
+
 ![The installer's first question](img/install-step1.png)
 
 At any step 0 goes back. At the end the installer shows the plan and starts working only after you confirm.
@@ -55,6 +57,8 @@ The answers can be put in a file and passed with the `--config` key:
 LBX_PHP="8.4"
 LBX_DB="mariadb"
 LBX_TZ="Europe/Berlin"
+LBX_DNS="auto"
+LBX_IPV6="auto"
 LBX_PUSH="y"
 LBX_MAIL="y"
 LBX_FIREWALL="y"
