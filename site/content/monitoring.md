@@ -8,6 +8,18 @@
 luckybx check
 ```
 
+Для своих программ и мониторинга тот же результат в JSON:
+
+```
+luckybx check --json
+```
+
+```
+{"luckybx":"0.1.1","host":"shop.example.ru","time":"2026-12-10T12:00:00+03:00","status":"warn","items":[{"level":"warn","key":"dns:192.0.2.1","text":"DNS-резолвер 192.0.2.1 не отвечает (refused): luckybx server dns auto"}]}
+```
+
+`status` бывает `ok`, `warn` и `crit`. `key` у одной и той же проблемы не меняется, `text` на языке программы. Если есть `crit`, команда завершается с кодом 1.
+
 ## Куда сообщать
 
 На почту:

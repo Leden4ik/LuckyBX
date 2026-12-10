@@ -59,9 +59,32 @@ net_dns_upstream() {
 	awk '$1=="nameserver"{print $2}' "$f" 2>/dev/null
 }
 
+# Без dig (минимальная Alma, Rocky): один запрос A через /dev/udp самого bash, ответ читаем по байтам.
+# Нужен мастеру: он спрашивает про резолверы до установки пакетов.
+net_dns_probe_raw() {
+	local q="" l hex rc
+	local IFS=.
+	for l in $NET_PROBE; do q+="\\x$(printf '%02x' "${#l}")$l"; done
+	unset IFS
+	# заголовок: ID 0x4c58, рекурсия, один вопрос; дальше имя, тип A, класс IN
+	# dd читает ровно один ответ и выходит, head ждал бы ещё и терял прочитанное по таймауту
+	hex=$( { exec 3<>"/dev/udp/$1/53" && printf "\x4c\x58\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00${q}\x00\x00\x01\x00\x01" >&3 \
+		&& timeout 3 dd bs=512 count=1 status=none <&3; } 2>/dev/null | od -An -v -tx1 | tr -d ' \n')
+	[[ ${#hex} -ge 24 && "${hex:0:4}" == 4c58 ]] || { echo timeout; return 0; }
+	rc=$((16#${hex:7:1}))
+	case $rc in
+		0) if [[ "${hex:12:4}" != 0000 ]]; then echo ok; else echo noanswer; fi ;;
+		2) echo servfail ;;
+		3) echo nxdomain ;;
+		5) echo refused ;;
+		*) echo "rcode$rc" ;;
+	esac
+}
+
 # отвечает ли резолвер: ok, refused, servfail, timeout…
 net_dns_probe() {
 	local out st
+	command -v dig >/dev/null || { net_dns_probe_raw "$1"; return 0; }
 	out=$(dig "@$1" +tries=1 +time=3 A "$NET_PROBE" 2>/dev/null)
 	st=$(grep -oP 'status: \K[A-Z]+' <<<"$out" | head -n 1)
 	if [[ -z "$st" ]]; then echo timeout
@@ -135,16 +158,18 @@ net_dns_write_resolved() {
 
 # NetworkManager (AlmaLinux, Rocky): DNS у активного соединения, прежние значения сохраняем
 net_dns_write_nm() {
-	local con dev old
+	local con dev old odns oign
 	con=$(nmcli -t -f NAME,DEVICE con show --active | grep -v ':lo$' | head -n 1)
 	dev=${con##*:}; con=${con%%:*}
 	[[ -n "$con" ]] || { ui_warn "Не нашёл активное соединение NetworkManager, DNS не менял"; return 1; }
-	old=$(nmcli -g ipv4.dns,ipv4.ignore-auto-dns con show "$con" | tr '\n' '|')
+	old=$(nmcli -g ipv4.dns,ipv4.ignore-auto-dns con show "$con" 2>/dev/null | tr '\n' '|')
+	# LBX_DNS_NM_OLD — что было до LuckyBX (на будущее, вернуть как у хостера), пишем один раз
 	[[ -n "$(conf_get LBX_DNS_NM_OLD)" ]] || conf_set LBX_DNS_NM_OLD "$con|$old"
 	nmcli con mod "$con" ipv4.dns "$*" ipv4.ignore-auto-dns yes && nmcli dev reapply "$dev" >/dev/null || return 1
 	sleep 1
 	if ! getent ahostsv4 "$NET_PROBE" >/dev/null; then
-		IFS='|' read -r _ odns oign <<<"$(conf_get LBX_DNS_NM_OLD)"
+		# откат на то, что было прямо перед этой сменой, а не на самое первое
+		IFS='|' read -r odns oign <<<"$old"
 		nmcli con mod "$con" ipv4.dns "${odns//,/ }" ipv4.ignore-auto-dns "${oign:-no}" && nmcli dev reapply "$dev" >/dev/null
 		ui_warn "С новыми резолверами имена не разрешаются, вернул прежние DNS соединения $con"
 		return 1
@@ -161,7 +186,7 @@ net_dns_apply() {
 	local mode cur bad="" good="" ns want mgr
 	mode=$(conf_get LBX_DNS auto)
 	[[ "$mode" == keep ]] && return 0
-	net_dig_ready || { ui_warn "Нет dig, резолверы не проверены"; return 0; }
+	net_dig_ready || :   # не поставился: проверяем без него, net_dns_probe_raw
 	mgr=$(net_dns_manager)
 	cur=$(net_dns_upstream | head -n 3 | tr '\n' ' '); cur=${cur% }
 	for ns in $cur; do
@@ -193,7 +218,6 @@ net_dns_apply() {
 
 # строки для luckybx check: уровень|ключ|текст
 net_dns_collect() {
-	command -v dig >/dev/null || return 0
 	local all ns st good=0
 	all=$(net_dns_upstream | head -n 3)
 	[[ -n "$all" ]] || { echo "crit|dns|в resolv.conf нет ни одного DNS-резолвера"; return 0; }
@@ -217,7 +241,7 @@ net_dns_cmd() {
 		# обновления будут снова пробовать нерабочие адреса
 		net_dns_apply || { conf_set LBX_DNS "$prev"; ui_info "Режим остался прежним: $prev"; }
 	fi
-	net_dig_ready || { ui_warn "Нет dig, проверить резолверы нечем"; return 0; }
+	net_dig_ready || :   # не поставился: проверяем без него, net_dns_probe_raw
 	ui_info "Режим: $(conf_get LBX_DNS auto)"
 	for ns in $(net_dns_upstream | head -n 3); do
 		st=$(net_dns_probe "$ns")

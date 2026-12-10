@@ -10,11 +10,10 @@ WIZ_N=${#WIZ_STEPS[@]}
 # шаги про сеть только когда есть о чём спрашивать: резолвер не отвечает, у сервера есть внешний IPv6
 wiz_net_steps() {
 	local ns extra=()
-	if command -v dig >/dev/null; then
-		for ns in $(net_dns_upstream | head -n 3); do
-			[[ "$(net_dns_probe "$ns")" == ok ]] || WIZ_DNS_BAD+=" $ns"
-		done
-	fi
+	# без dig net_dns_probe спрашивает резолвер сам, пакеты до подтверждения плана не ставим
+	for ns in $(net_dns_upstream | head -n 3); do
+		[[ "$(net_dns_probe "$ns")" == ok ]] || WIZ_DNS_BAD+=" $ns"
+	done
 	[[ -n "$WIZ_DNS_BAD" ]] && extra+=(wiz_dns)
 	ip -6 addr show scope global 2>/dev/null | grep -q inet6 && extra+=(wiz_ipv6)
 	((${#extra[@]})) || return 0

@@ -37,7 +37,7 @@ luckybx $LBX_VERSION
 
   luckybx                          меню
   luckybx status                   службы, версии, сайты
-  luckybx check                    что не так: службы, место, сайты, сертификаты, агенты, бэкапы
+  luckybx check [--json]           что не так: службы, место, сайты, сертификаты, агенты, бэкапы
   luckybx notify [email АДРЕС | telegram ТОКЕН ЧАТ | test | off]
                                    куда сообщать о проблемах (проверка идёт сама каждые 15 минут)
   luckybx lang [ru|en]             язык программы: русский или английский
@@ -821,7 +821,7 @@ case "${1:-}" in
 	# вход root в терминал (/etc/profile.d/luckybx.sh): меню, выход из него оставляет в консоли
 	login) menu_main login; echo "Меню снова: luckybx" ;;
 	status) cmd_status ;;
-	check) maint_check ;;
+	check) if [[ "${2:-}" == --json ]]; then maint_check_json; else maint_check; fi ;;
 	sphinx-rescue) sphinx_rescue ;;   # запускает systemd, когда Sphinx не поднялся
 	# этап установки отдельным процессом, его зовёт run_stage: здесь set -e в этапе работает
 	stage-run) [[ -n "${2:-}" && -n "${LBX_STAGE_TITLE[${2:-}]:-}" ]] || { echo "Нет этапа «${2:-}»" >&2; exit 2; }

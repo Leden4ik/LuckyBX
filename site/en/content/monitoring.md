@@ -8,6 +8,18 @@ See it now:
 luckybx check
 ```
 
+The same result in JSON, for your own scripts and monitoring:
+
+```
+luckybx check --json
+```
+
+```
+{"luckybx":"0.1.1","host":"shop.example.com","time":"2026-12-10T12:00:00+03:00","status":"warn","items":[{"level":"warn","key":"dns:192.0.2.1","text":"DNS resolver 192.0.2.1 does not answer (refused): luckybx server dns auto"}]}
+```
+
+`status` is `ok`, `warn` or `crit`. The `key` of a problem stays the same, `text` is in the program language. If there is a `crit`, the command exits with code 1.
+
 ## Where to report
 
 By email:

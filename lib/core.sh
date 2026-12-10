@@ -18,6 +18,12 @@ LBX_RUN="/run/luckybx"
 # SETUP_LOG читает ui_spin: туда уходит вывод долгих команд
 SETUP_LOG="$LBX_LOG"
 
+# строка в JSON: кавычки, обратная косая, переводы строк и табуляция
+json_str() {
+	local s="$1"
+	s=${s//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\r'/\\r}; s=${s//$'\t'/\\t}
+	printf '"%s"' "$s"
+}
 log() { [[ -d "$LBX_LOG_DIR" ]] && printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LBX_LOG"; return 0; }
 # предупреждения, которые этапы пишут в журнал, показываем человеку в конце установки
 LBX_WARN_FILE="$LBX_LOG_DIR/warnings.txt"

@@ -103,6 +103,21 @@ maint_collect() {
 	return 0
 }
 
+# luckybx check --json: то же для программ (кабинет, мониторинг). key — постоянный идентификатор
+# проблемы, text — на языке программы. Код возврата как у обычного check: 1, если есть crit.
+maint_check_json() {
+	local out lvl key text items="" st=ok
+	out=$(maint_collect)
+	while IFS='|' read -r lvl key text; do
+		[[ -n "$lvl" ]] || continue
+		case "$lvl" in crit) st=crit ;; warn) [[ "$st" == ok ]] && st=warn ;; esac
+		items+="${items:+,}{\"level\":$(json_str "$lvl"),\"key\":$(json_str "$key"),\"text\":$(json_str "$text")}"
+	done <<<"$out"
+	printf '{"luckybx":%s,"host":%s,"time":%s,"status":"%s","items":[%s]}
+' 		"$(json_str "$LBX_VERSION")" "$(json_str "$(hostname -f 2>/dev/null || hostname)")" "$(json_str "$(date -Iseconds)")" "$st" "$items"
+	[[ "$st" != crit ]]
+}
+
 # luckybx check: отчёт человеку
 maint_check() {
 	local out l lvl text crit=0
