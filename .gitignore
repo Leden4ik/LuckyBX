@@ -3,7 +3,7 @@ lang/en/
 
 # рабочие файлы, только локально
 docs/
-site/
+site/dist/
 tests/
 tools/release.sh
 tools/lang.py
