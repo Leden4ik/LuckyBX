@@ -4,7 +4,7 @@
 
 At many hosters the DNS resolvers in `/etc/resolv.conf` answer only now and then, or refuse outright. Then packages and Bitrix updates do not download, and Let's Encrypt cannot check the domain.
 
-During the install LuckyBX checks every resolver. Working ones stay, broken ones are replaced with 1.1.1.1, 8.8.8.8, 77.88.8.8 or 9.9.9.10. If there is only one resolver, a second one is added. If some resolver does not answer, the wizard asks what to do with it.
+During the install LuckyBX checks every resolver. Working ones stay, broken ones are replaced with 1.1.1.1, 8.8.8.8 or 9.9.9.10. Yandex 77.88.8.8 is used only if fewer than three of them answer. If there is only one resolver, a second one is added. If some resolver does not answer, the wizard asks what to do with it.
 
 See which ones answer:
 

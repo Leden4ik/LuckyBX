@@ -17,7 +17,9 @@
 #   luckybx server ipv6 [auto|prefer4|off|kernel]
 
 NET_PROBE=deb.debian.org
-NET_DNS_PUBLIC="1.1.1.1 8.8.8.8 77.88.8.8 9.9.9.10"
+# Яндекс последним: на сервере за рубежом российский DNS ни к чему, он попадает в resolv.conf,
+# только если из остальных отвечают меньше трёх (бывает у хостеров в РФ)
+NET_DNS_PUBLIC="1.1.1.1 8.8.8.8 9.9.9.10 77.88.8.8"
 NET_MARK='# luckybx: '
 NET_OFF_MARK='#luckybx-ipv6-off# '
 NET_BACKUP=/var/backups/luckybx
@@ -195,6 +197,12 @@ net_dns_apply() {
 	if [[ "$mode" == auto ]]; then
 		# всё отвечает и резолверов хотя бы два: ничего не меняем
 		if [[ -z "$bad" ]] && (($(wc -w <<<"$cur") >= 2)) && ! net_dns_ours; then return 0; fi
+		# файл уже наш: публичные адреса берём в порядке NET_DNS_PUBLIC, впереди остаются только чужие рабочие
+		if net_dns_ours; then
+			local keep=""
+			for ns in $good; do [[ " $NET_DNS_PUBLIC " == *" $ns "* ]] || keep+=" $ns"; done
+			good=$keep
+		fi
 		# shellcheck disable=SC2086
 		want=$(net_dns_pick $good $NET_DNS_PUBLIC)
 	else
