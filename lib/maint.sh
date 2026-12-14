@@ -140,7 +140,7 @@ maint_check() {
 
 # maint_notify_changes: сравнить с прошлой проверкой и сообщить о разнице
 maint_notify_changes() {
-	local now old new gone text
+	local now old new gone text k
 	# каталог открыт на чтение: в нём же лежит acme/ для проверки Let's Encrypt, nginx должен пройти до файла
 	install -d -m 755 "$LBX_VAR"
 	now=$(maint_collect | sort -t'|' -k2,2 -u)
@@ -159,7 +159,12 @@ maint_notify_changes() {
 		text+="Исправилось:"$'\n'
 		while read -r k; do text+="- $(grep -F "|$k|" <<<"$old" | head -n 1 | cut -d'|' -f3-)"$'\n'; done <<<"$gone"
 	fi
-	log "проверка: изменения: $(tr '\n' ' ' <<<"$new $gone")"
+	if [[ -n "$new" ]]; then
+		while read -r k; do event check.problem "" fail "проверка: $(grep -F "|$k|" <<<"$now" | head -n 1 | cut -d'|' -f3-)"; done <<<"$new"
+	fi
+	if [[ -n "$gone" ]]; then
+		while read -r k; do event check.fixed "" ok "проверка: исправилось: $(grep -F "|$k|" <<<"$old" | head -n 1 | cut -d'|' -f3-)"; done <<<"$gone"
+	fi
 	notify_configured || return 0   # некуда сообщать: это не сбой проверки
 	notify_send "$(hostname -f): $( [[ -n "$new" ]] && echo "новые проблемы" || echo "проблемы ушли")" "$text"
 }
@@ -202,7 +207,7 @@ maint_run() {
 	maint_notify_changes
 	# по понедельникам сводка, даже если всё хорошо: так видно, что уведомления доходят
 	[[ "$(date +%u)" == 1 ]] && notify_configured && notify_send "$(hostname -f): сводка за неделю" "$(maint_summary)"
-	log "обслуживание: конец"
+	event maint "" ok "обслуживание: конец"
 	return 0
 }
 

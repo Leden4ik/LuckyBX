@@ -31,7 +31,7 @@ server_update() {
 	else
 		dnf -y -q upgrade >>"$LBX_LOG" 2>&1
 	fi || { ui_error "Обновление прервалось, подробности в $LBX_LOG"; return 1; }
-	log "обновлено пакетов: $n"
+	event server.packages "" ok "обновлено пакетов: $n"
 	# при обновлении пакета OpenSearch возвращаются все его плагины; лишние убираем снова
 	if systemctl is-active -q opensearch && [[ -n "$(os_trim_plugins)" ]]; then systemctl restart opensearch; fi
 	ui_success "Пакеты обновлены"
@@ -49,19 +49,19 @@ server_push_refresh() {
 	push_deps_update >>"$LBX_LOG" 2>&1 || { ui_warn "Библиотеки push-сервера обновить не удалось, подробности в $LBX_LOG"; return 0; }
 	[[ "$(cat "$d/package-lock.json" 2>/dev/null | md5sum)" == "$before" ]] && return 0
 	systemctl restart push-server@sub-8010 push-server@pub-9010 && ui_success "Библиотеки push-сервера обновлены"
-	log "библиотеки push-сервера обновлены"
+	event server.push "" ok "библиотеки push-сервера обновлены"
 }
 
 server_shutdown() {
 	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Выключить сервер? Включить его обратно можно только из панели хостера." n || return 0
-	log "выключение по команде"
+	event server.shutdown "" info "выключение по команде"
 	ui_info "Выключаю."
 	systemctl poweroff
 }
 
 server_reboot() {
 	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Перезагрузить сервер? Сайты будут недоступны около минуты." n || return 0
-	log "перезагрузка по команде"
+	event server.reboot "" info "перезагрузка по команде"
 	ui_info "Перезагружаю. Подключитесь снова через минуту."
 	systemctl reboot
 }
@@ -82,7 +82,7 @@ server_timezone() {
 	done
 	# MariaDB берёт зону системы при старте
 	systemctl restart "$(db_service)"
-	log "часовой пояс $tz"
+	event server.timezone "" ok "часовой пояс $tz"
 	ui_success "Часовой пояс $tz: система, PHP и база"
 }
 
@@ -94,7 +94,7 @@ server_hostname() {
 	grep -q "[[:space:]]$h\b" /etc/hosts || echo "127.0.1.1 $h ${h%%.*}" >>/etc/hosts
 	command -v postconf >/dev/null && postconf -e "myhostname=$h" && systemctl reload postfix 2>/dev/null
 	mail_local_dest
-	log "имя сервера $h"
+	event server.hostname "" ok "имя сервера $h"
 	ui_success "Имя сервера: $h"
 }
 
@@ -183,7 +183,7 @@ server_tune() {
 	if ((boot)); then
 		# службы ещё не запущены и стартуют уже с новыми настройками
 		rm -f "$tmp"
-		log "автонастройка при загрузке: память $(mem_mb) МБ, ядер $(cpu_n), изменено: ${changed[*]}"
+		event server.tune "" info "автонастройка при загрузке: память $(mem_mb) МБ, ядер $(cpu_n), изменено: ${changed[*]}"
 		echo "Память $(mem_mb) МБ, ядер $(cpu_n). Изменены настройки: ${changed[*]}"
 		return 0
 	fi
@@ -211,7 +211,7 @@ server_tune() {
 			search) tune_svc restart opensearch ;;
 		esac
 	done
-	log "автонастройка: память $(mem_mb) МБ, ядер $(cpu_n), изменено: ${changed[*]}"
+	event server.tune "" info "автонастройка: память $(mem_mb) МБ, ядер $(cpu_n), изменено: ${changed[*]}"
 	((bad)) && { ui_warn "Не все службы перезапустились, проверьте: luckybx service list"; return 1; }
 	ui_success "Настройки применены"
 }

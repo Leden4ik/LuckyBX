@@ -132,12 +132,12 @@ self_update() {
 	ui_step "Ставлю и применяю"
 	if su_install "$tmp/luckybx-$ver"; then
 		rm -rf "$tmp"
-		log "LuckyBX обновлён: $LBX_VERSION -> $ver"
+		event luckybx.update "" ok "LuckyBX обновлён: $LBX_VERSION -> $ver"
 		ui_success "LuckyBX обновлён до $ver. Вернуть $LBX_VERSION: luckybx self-update rollback"
 		return 0
 	fi
 	rm -rf "$tmp"
-	log "LuckyBX не обновлён до $ver: $SU_ERR"
+	event luckybx.update "" fail "LuckyBX не обновлён до $ver: $SU_ERR"
 	ui_error "Обновить не получилось: $SU_ERR"
 	return 1
 }
@@ -153,7 +153,7 @@ su_rollback() {
 	ui_step "Возвращаю LuckyBX $ver"
 	if su_install "$tmp/code"; then
 		rm -rf "$tmp"
-		log "LuckyBX возвращён: $LBX_VERSION -> $ver"
+		event luckybx.rollback "" ok "LuckyBX возвращён: $LBX_VERSION -> $ver"
 		ui_success "Снова LuckyBX $ver"
 		return 0
 	fi

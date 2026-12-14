@@ -43,7 +43,7 @@ site_admin_ip() { # site_admin_ip ДОМЕН [list|add АДРЕС|del АДРЕС
 		*) ui_error "Нужно: luckybx site admin-ip $d [add АДРЕС | del АДРЕС | off]"; return 1 ;;
 	esac
 	site_apply_nginx "$d" || { conf_set ADMIN_IPS "$cur" "$f"; site_apply_nginx "$d"; return 1; }
-	log "сайт $d: доступ к админке: ${cur:-все} -> $(site_get "$d" ADMIN_IPS)"
+	event site.admin_ip "$d" ok "сайт $d: доступ к админке: ${cur:-все} -> $(site_get "$d" ADMIN_IPS)"
 	site_admin_ip "$d" list
 }
 
@@ -70,7 +70,7 @@ site_activity() { # site_activity ДОМЕН [on|off|ЧИСЛО]
 			bx_opt "$d" statistic DEFENCE_MAX_STACK_HITS "$act" >/dev/null
 			bx_opt "$d" statistic DEFENCE_ON Y >/dev/null ;;
 	esac
-	[[ -n "$act" ]] && log "сайт $d: фильтр активности $act"
+	[[ -n "$act" ]] && event site.protect "$d" ok "сайт $d: фильтр активности $act"
 	on=$(bx_opt "$d" statistic DEFENCE_ON); hits=$(bx_opt "$d" statistic DEFENCE_MAX_STACK_HITS); secs=$(bx_opt "$d" statistic DEFENCE_STACK_TIME)
 	if [[ "$on" == N ]]; then
 		echo "  фильтр активности выключен"

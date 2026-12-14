@@ -165,7 +165,7 @@ site_import() {
 		BXDB="$db" BXDBUSER="$(site_get "$d" DB_USER)" BXDBPASS="$(site_get "$d" DB_PASS)" \
 		"$(php_bin "$php")" "$LBX_CODE/tools/bxtool.php" clone-fix 2>&1)
 	if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
-		log "перенос $d: clone-fix: $out"; ui_error "Перенастройка сайта не прошла:"; sed 's/<[^>]*>//g' <<<"$out" | tail -n 5 >&2
+		log "перенос $d: clone-fix: $out"; event site.import "$d" fail "перенос $d: перенастройка не прошла"; ui_error "Перенастройка сайта не прошла:"; sed 's/<[^>]*>//g' <<<"$out" | tail -n 5 >&2
 		ui_info "$fail"; return 1
 	fi
 	sed '$d' <<<"$out"
@@ -180,7 +180,7 @@ site_import() {
 	[[ $remote == y ]] && imp_ssh -O exit "$IMP_FROM" 2>/dev/null
 	# пока DNS смотрит на старый сервер, запросы Битрикса к самому себе должны приходить сюда
 	site_hosts_add "$d"
-	log "перенос $d из $([[ $remote == y ]] && echo "$from:$path" || echo "$path")"
+	event site.import "$d" ok "перенос $d из $([[ $remote == y ]] && echo "$from:$path" || echo "$path")"
 	ui_success "Сайт $d перенесён"
 	echo "  Дальше:"
 	echo "    1. Проверьте сайт до переключения DNS: в hosts на своём компьютере $(ip -4 route get 1.1.1.1 2>/dev/null | grep -oP 'src \K\S+') $d"

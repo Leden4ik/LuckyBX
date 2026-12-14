@@ -71,7 +71,7 @@ phpext_set() { # phpext_set ВЕРСИЯ РАСШИРЕНИЕ y|n
 	fi
 	systemctl reload-or-restart "$(php_service "$v")"
 	if [[ "$(phpext_state "$v" "$e")" != "$want" ]]; then ui_error "Состояние $e не изменилось, подробности в $LBX_LOG"; return 1; fi
-	log "PHP $v: расширение $e = $want"
+	event php.extension "" ok "PHP $v: расширение $e = $want"
 	ui_success "PHP $v: $e $([[ $want == y ]] && echo включено || echo выключено)"
 	[[ $want == y && $e == xdebug ]] && ui_warn "xdebug заметно замедляет PHP. На рабочем сайте выключите его после отладки."
 	return 0

@@ -124,7 +124,7 @@ site_sphinx_new() {
 	for i in $(seq 20); do sphinx_has "$t" && return 0; sleep 1; done
 	systemctl restart "$SPHINX_UNIT"      # на ходу не подхватил
 	for i in $(seq 20); do sphinx_has "$t" && return 0; sleep 1; done
-	log "сайт $d: Sphinx не создал таблицу $t"
+	event site.search "$d" fail "сайт $d: Sphinx не создал таблицу $t"
 	conf_set SPHINX_TABLES "$old" "$f"; sphinx_render
 	return 1
 }
@@ -230,7 +230,7 @@ sphinx_rescue() {
 		systemd-run --quiet --unit="$(site_search_unit "$d")" --description="LuckyBX: поиск на $d" --property=Nice=5 --setenv=NO_COLOR=1 \
 			/usr/local/bin/luckybx --yes site search "$d" run bitrix && list+=" $d"
 	done
-	log "Sphinx не поднялся, выключен; на встроенный поиск перешли:${list:- нет таких сайтов}"
+	event search.sphinx "" fail "Sphinx не поднялся, выключен; на встроенный поиск перешли:${list:- нет таких сайтов}"
 	notify_send "$(hostname -f): Sphinx не поднялся" "Sphinx не запускается, поэтому я его выключил. На встроенный поиск перешли сайты:${list:- нет таких}. Причина: journalctl -u $SPHINX_UNIT. Вернуть: luckybx comp sphinx on, потом luckybx site search ДОМЕН sphinx." || true
 }
 

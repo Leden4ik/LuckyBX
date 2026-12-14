@@ -172,7 +172,7 @@ site_search_os_tpl() {
 	rm -rf "$dir"
 	((err == 0)) && return 0
 	# поиск останется таким, каким его настраивает сам Битрикс
-	log "сайт $d: OpenSearch не принял настройки поиска"
+	event site.search "$d" fail "сайт $d: OpenSearch не принял настройки поиска"
 	os_api DELETE "/_index_template/luckybx-${n}-*" >>"$LBX_LOG"
 }
 # наших шаблонов нет или Битрикс обновил свои, а наши сделаны с прежних
@@ -226,12 +226,13 @@ site_search_run() {
 		[[ $act != sphinx ]] || site_sphinx_undo "$d"
 		conf_set SEARCH_STATE "ошибка $(date '+%F %H:%M')" "$f"
 		log "сайт $d: поиск $act: $(tail -n 3 "$lf" | sed 's/<[^>]*>//g' | tr '\n' ' ')"
+		event site.search "$d" fail "сайт $d: поиск $act не включился"
 		return 1
 	fi
 	[[ $was == opensearch && "$(site_search_engine "$d")" != opensearch ]] && site_search_os_drop "$d"
 	if site_sphinx_ours "$d"; then site_sphinx_trim "$d"; else site_sphinx_trim "$d" all; fi
 	conf_set SEARCH_STATE "$(date '+%F %H:%M')" "$f"
-	log "сайт $d: поиск $act: готово"
+	event site.search "$d" ok "сайт $d: поиск $act: готово"
 }
 
 site_search_status() {

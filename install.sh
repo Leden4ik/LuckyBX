@@ -46,6 +46,7 @@ fi
 . "$LBX_CODE/lib/maint.sh"
 . "$LBX_CODE/lib/api.sh"
 . "$LBX_CODE/lib/errors.sh"
+. "$LBX_CODE/lib/events.sh"
 . "$LBX_CODE/lib/selfupdate.sh"
 . "$LBX_CODE/lib/wizard.sh"
 

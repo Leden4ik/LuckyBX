@@ -25,6 +25,25 @@ json_str() {
 	printf '"%s"' "$s"
 }
 log() { [[ -d "$LBX_LOG_DIR" ]] && printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LBX_LOG"; return 0; }
+# Журнал событий: строка JSON на событие, читают luckybx events и агент кабинета.
+# Ключи постоянные: time, ts, type, site, result (ok, fail, info), text, by (console, auto, cloud).
+LBX_EVENTS="$LBX_LOG_DIR/events.jsonl"
+EV_MAX_KB=2048   # файл больше: оставляем свежую половину строк
+# event ТИП САЙТ РЕЗУЛЬТАТ ТЕКСТ; текст уходит и в обычный журнал
+event() {
+	local type="$1" site="$2" res="$3" text="$4" by="${LBX_BY:-}" t ts n
+	log "$text"
+	[[ -d "$LBX_LOG_DIR" ]] || return 0
+	[[ -n "$by" ]] || { if [[ -t 0 ]]; then by=console; else by=auto; fi; }
+	read -r t ts < <(date '+%FT%T%:z %s')
+	(umask 027; printf '{"time":"%s","ts":%s,"type":%s,"site":%s,"result":%s,"text":%s,"by":%s}\n' "$t" "$ts" \
+		"$(json_str "$type")" "$(json_str "$site")" "$(json_str "$res")" "$(json_str "$text")" "$(json_str "$by")" >>"$LBX_EVENTS")
+	if (($(stat -c %s "$LBX_EVENTS" 2>/dev/null || echo 0) > EV_MAX_KB * 1024)); then
+		n=$(wc -l <"$LBX_EVENTS")
+		(umask 027; tail -n $((n / 2)) "$LBX_EVENTS" >"$LBX_EVENTS.tmp") && mv -f "$LBX_EVENTS.tmp" "$LBX_EVENTS"
+	fi
+	return 0
+}
 # предупреждения, которые этапы пишут в журнал, показываем человеку в конце установки
 LBX_WARN_FILE="$LBX_LOG_DIR/warnings.txt"
 warn_later() { echo "$*" >>"$LBX_WARN_FILE"; echo "ВНИМАНИЕ: $*"; }

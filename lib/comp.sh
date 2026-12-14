@@ -142,7 +142,7 @@ comp_set() { # comp_set ИМЯ y|n
 			conf_set LBX_FIREWALL n
 			if [[ $OS_FAMILY == el ]]; then systemctl disable -q --now firewalld; else ufw --force disable >/dev/null; fi ;;
 	esac
-	log "компонент $c = $v"
+	event component "" ok "компонент $c = $v"
 	ui_success "${COMP_TITLE[$c]%%:*}: $([[ $v == y ]] && echo включён || echo выключен)"
 }
 

@@ -65,7 +65,7 @@ service_do() {
 			ui_error "$u: не получилось, подробности: journalctl -u $u -n 30"; bad=1
 		fi
 	done
-	log "служба $s: $act"
+	event service "" ok "служба $s: $act"
 	return $bad
 }
 
@@ -78,7 +78,7 @@ bitrix_password() {
 	fi
 	((${#p} >= 10)) || { ui_error "Пароль короче 10 символов"; return 1; }
 	echo "$BX_USER:$p" | chpasswd || return 1
-	log "пароль пользователя $BX_USER изменён"
+	event user.password "" ok "пароль пользователя $BX_USER изменён"
 	ui_success "Пароль пользователя $BX_USER задан. Файлы сайтов: SFTP, логин $BX_USER, каталог $BX_SITES_DIR"
 	if [[ "$(sshd -T 2>/dev/null | awk '$1=="passwordauthentication"{print $2}')" == no ]]; then
 		ui_warn "Вход по паролю в SSH выключен в настройках сервера. Надёжнее добавить ключ: luckybx server bitrix-key"
@@ -93,6 +93,6 @@ bitrix_key() {
 	touch "$ak"; chown "$BX_USER:$BX_USER" "$ak"; chmod 600 "$ak"
 	grep -qF "$key" "$ak" && { ui_info "Этот ключ уже добавлен"; return 0; }
 	echo "$key" >>"$ak"
-	log "ключ SSH добавлен пользователю $BX_USER"
+	event user.sshkey "" ok "ключ SSH добавлен пользователю $BX_USER"
 	ui_success "Ключ добавлен. Вход: ssh $BX_USER@$(hostname -f), файлы сайтов в $BX_SITES_DIR"
 }

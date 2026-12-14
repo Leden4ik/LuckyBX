@@ -71,7 +71,7 @@ site_mail_smtp() {
 	conf_set SMTP_USER "$user" "$c"; conf_set SMTP_FROM "$from" "$c"
 	site_render_pool "$d" && systemctl reload-or-restart "$(php_service "$(site_get "$d" PHP)")"
 	site_cron_refresh "$d"
-	log "сайт $d: почта через $host:$port"
+	event site.mail "$d" ok "сайт $d: почта через $host:$port"
 	ui_success "Почта сайта $d теперь уходит через $host:$port"
 	ui_info "Проверить: luckybx site mail $d test ваш@адрес"
 	[[ -z "$(site_link "$d")" ]] || ui_info "Обычные письма этого сайта отправляет cron сайта $(site_link "$d"): подключите почтовый сервис и у него"

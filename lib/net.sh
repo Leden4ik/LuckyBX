@@ -220,7 +220,7 @@ net_dns_apply() {
 		nm) net_dns_write_nm "$want" || return 1 ;;
 		*) ui_warn "resolv.conf ссылается на ${mgr#other:}, им управляет другая программа. Нужные резолверы: $want"; return 0 ;;
 	esac
-	log "DNS: $want"
+	event server.dns "" ok "DNS: $want"
 	ui_success "DNS-резолверы: $want"
 }
 
@@ -499,7 +499,7 @@ net_ipv6_apply() {
 	esac
 	net_finish_unit
 	install -d -m 755 "${NET_IPV6_STATE%/*}" && echo "$mode" >"$NET_IPV6_STATE"
-	log "IPv6: $mode (был $prev)"
+	event server.ipv6 "" ok "IPv6: $mode (был $prev)"
 	[[ "$mode" == "$prev" ]] && return 0
 	case "$mode" in
 		auto) ui_success "IPv6: обычный режим, IPv4 первым только если IPv6 у хостера не работает" ;;

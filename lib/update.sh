@@ -38,7 +38,7 @@ site_update() {
 				--property=Nice=5 --setenv=NO_COLOR=1 /usr/local/bin/luckybx --yes site update "$d" run \
 				|| { ui_error "Не удалось запустить обновление"; return 1; }
 			conf_set UPDATE_STATE "идёт с $(date '+%F %H:%M')" "$(site_conf "$d")"
-			log "сайт $d: обновление Битрикса запущено"
+			event bitrix.update "$d" info "сайт $d: обновление Битрикса запущено"
 			ui_success "Обновление запущено фоном. Ход: luckybx site update $d status (журнал $(site_update_log "$d"))" ;;
 		run) site_update_run "$d" ;;
 		*) ui_error "Нужно: luckybx site update $d [check|status]"; return 1 ;;
@@ -73,10 +73,10 @@ site_update_run() {
 		conf_set UPDATE_STATE "готово $(date '+%F %H:%M')" "$(site_conf "$d")"
 		# число обновлений в проверке и меню: иначе до ночи показывалось бы прежнее
 		conf_set UPDATES "$(site_update_bx "$d" check 2>/dev/null | grep -oP '^модулей с обновлениями: \K[0-9]+' || echo 0)" "$(site_conf "$d")"
-		log "сайт $d: обновление Битрикса закончено"
+		event bitrix.update "$d" ok "сайт $d: обновление Битрикса закончено"
 	else
 		conf_set UPDATE_STATE "ошибка $(date '+%F %H:%M'), см. $lf" "$(site_conf "$d")"
-		log "сайт $d: обновление Битрикса не прошло, $lf"
+		event bitrix.update "$d" fail "сайт $d: обновление Битрикса не прошло, $lf"
 	fi
 	return $rc
 }

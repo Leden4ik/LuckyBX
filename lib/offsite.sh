@@ -142,7 +142,7 @@ offsite_setup() {
 	rm -rf "${old:?}"
 	conf_set LBX_OFFSITE y
 	conf_set LBX_OFFSITE_STATE ""
-	log "копии вне сервера: $(offsite_where)"
+	event offsite.config "" ok "копии вне сервера: $(offsite_where)"
 	ui_success "Копии будут уходить сюда: $(offsite_where)"
 	if [[ $type == dir && "$(df -P "$a" 2>/dev/null | awk 'NR==2{print $1}')" == "$(df -P "$BX_SITES_DIR" | awk 'NR==2{print $1}')" ]]; then
 		ui_warn "Эта папка на том же диске, что и сайты. Если диск пропадёт, пропадут и копии."
@@ -248,12 +248,12 @@ offsite_push() {
 	if ((rc == 3)); then ui_warn "$d: часть файлов не прочиталась, подробности в $LBX_LOG"; fi
 	conf_set OFFSITE_AT "$(date '+%F %H:%M')" "$(site_conf "$d")"; conf_set OFFSITE_ERR "" "$(site_conf "$d")"
 	e=$(grep -oP 'Added to the repository: \K[0-9.]+ [A-Za-z]+( \([^)]*\))?' <<<"$out" | sed 's/ stored//; s/ (/, на той стороне заняло /; s/)//; s/KiB/КБ/g; s/MiB/МБ/g; s/GiB/ГБ/g; s/TiB/ТБ/g; s/ B/ байт/g; s/\.[0-9]*//g')
-	log "копия $d отправлена: ${e:-?}, $((SECONDS - t0)) с"
+	event offsite.send "$d" ok "копия $d отправлена: ${e:-?}, $((SECONDS - t0)) с"
 	ui_success "Копия $d отправлена за $((SECONDS - t0)) с: новых данных ${e:-?}"
 }
 offsite_fail() {
 	conf_set OFFSITE_ERR "$2" "$(site_conf "$1")"
-	log "копия $1 не отправлена: $2"
+	event offsite.send "$1" fail "копия $1 не отправлена: $2"
 	ui_error "Копия $1 не отправлена: $2"
 }
 
@@ -281,7 +281,7 @@ offsite_clean() {
 }
 offsite_state() {
 	conf_set LBX_OFFSITE_STATE "${1//\"/}"
-	[[ -z "$1" ]] || { log "копии вне сервера: $1"; ui_warn "Копии вне сервера: $1"; }
+	[[ -z "$1" ]] || { event offsite.check "" fail "копии вне сервера: $1"; ui_warn "Копии вне сервера: $1"; }
 }
 
 # проверка: хранилище целое, данные читаются (до 10 ГБ все сразу, больше: по одной восьмой в неделю), дамп базы каждого сайта скачивается и совпадает
@@ -410,7 +410,7 @@ offsite_restore() {
 			BXDB="$db" BXDBUSER="$(site_get "$d" DB_USER)" BXDBPASS="$(site_get "$d" DB_PASS)" \
 			"$(php_bin "$php")" "$LBX_CODE/tools/bxtool.php" clone-fix 2>&1)
 		if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
-			log "восстановление $d: clone-fix: $out"; ui_error "Настройка сайта на новом сервере не прошла:"; sed 's/<[^>]*>//g' <<<"$out" | tail -n 5 >&2; return 1
+			log "восстановление $d: clone-fix: $out"; event offsite.restore "$d" fail "восстановление $d из копии вне сервера: настройка не прошла"; ui_error "Настройка сайта на новом сервере не прошла:"; sed 's/<[^>]*>//g' <<<"$out" | tail -n 5 >&2; return 1
 		fi
 		sed '$d' <<<"$out"
 		conf_set FINISHED "$(date +%F)" "$(site_conf "$d")"
@@ -422,7 +422,7 @@ offsite_restore() {
 		site_render_pool "$d" && systemctl reload-or-restart "$(php_service "$(site_get "$d" PHP)")"
 		site_apply_nginx "$d" >/dev/null || ui_warn "nginx не принял настройки $d, проверьте свои правила: /etc/nginx/luckybx/$d.custom.conf"
 	fi
-	log "сайт $d восстановлен из копии $id вне сервера${cur:+, страховочная копия $cur}"
+	event offsite.restore "$d" ok "сайт $d восстановлен из копии $id вне сервера${cur:+, страховочная копия $cur}"
 	ui_success "Сайт $d восстановлен из копии от $(cut -f2 <<<"$snap").${cur:+ Состояние до восстановления: $cur}"
 	if [[ $new == y ]]; then
 		f="$base/backup/site.conf.restored"

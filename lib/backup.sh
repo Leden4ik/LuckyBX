@@ -35,7 +35,7 @@ backup_run() {
 	ui_step "Копия $d: база $db"
 	if [[ -n "$db" ]]; then
 		db_dump_db "$db" --single-transaction --quick --routines --triggers --skip-dump-date | bk_pack_db >"$dir/db.sql.$(bk_ext)"
-		[[ ${PIPESTATUS[0]} -eq 0 ]] || { ui_error "Дамп базы не получился"; rm -rf "$dir"; return 1; }
+		[[ ${PIPESTATUS[0]} -eq 0 ]] || { ui_error "Дамп базы не получился"; event backup.create "$d" fail "копия $d: дамп базы не получился"; rm -rf "$dir"; return 1; }
 	fi
 	ui_step "Копия $d: файлы"
 	for e in "${BACKUP_EXCLUDES[@]}"; do ex+=(--exclude="$e"); done
@@ -44,7 +44,7 @@ backup_run() {
 	local ps=("${PIPESTATUS[@]}")
 	# код 1: файл менялся или исчез, пока его читали, на живом сайте это обычное дело; ошибки начинаются с 2
 	if ((ps[0] > 1 || ps[1] != 0)); then
-		ui_error "Архив файлов не получился, подробности в $LBX_LOG"; rm -rf "$dir"; return 1
+		ui_error "Архив файлов не получился, подробности в $LBX_LOG"; event backup.create "$d" fail "копия $d: архив файлов не получился"; rm -rf "$dir"; return 1
 	fi
 	cp -p "$(site_conf "$d")" "$dir/site.conf"
 	[[ -f "/etc/nginx/luckybx/$d.custom.conf" ]] && cp -p "/etc/nginx/luckybx/$d.custom.conf" "$dir/nginx.custom.conf"
@@ -58,12 +58,12 @@ backup_run() {
 	} >"$dir/info.txt"
 	chmod 600 "$dir"/*
 	BACKUP_LAST="$dir"
-	log "копия $d: $dir, $(du -sh "$dir" | cut -f1), $((SECONDS - t0)) с"
+	event backup.create "$d" ok "копия $d: $dir, $(du -sh "$dir" | cut -f1), $((SECONDS - t0)) с"
 	ui_success "Копия $d: $(du -sh "$dir" | cut -f1) за $((SECONDS - t0)) с, $dir"
 	# старые копии: оставляем последние N, страховочные перед восстановлением не трогаем
 	keep=$(conf_get LBX_BACKUP_KEEP 7)
 	backup_list_ids "$d" | grep -v -- '-before-' | head -n -"$keep" | while read -r e; do
-		rm -rf "$(backup_dir "$d")/$e"; log "копия $d/$e удалена по сроку"
+		rm -rf "$(backup_dir "$d")/$e"; event backup.expire "$d" info "копия $d/$e удалена по сроку"
 	done
 	return 0
 }
@@ -119,7 +119,7 @@ backup_restore() {
 	chown -R "$BX_USER:$BX_USER" "$base/www"
 	rm -rf "$base/www.restore-old"
 	backup_after_restore "$d"
-	log "сайт $d восстановлен из $id, страховочная копия $cur"
+	event backup.restore "$d" ok "сайт $d восстановлен из $id, страховочная копия $cur"
 	ui_success "Сайт $d восстановлен из копии $id. Состояние до восстановления: $cur"
 }
 
@@ -204,12 +204,12 @@ site_clone() {
 		BXDB="$db" BXDBUSER="$(site_get "$dst" DB_USER)" BXDBPASS="$(site_get "$dst" DB_PASS)" \
 		"$(php_bin "$(site_get "$dst" PHP)")" "$LBX_CODE/tools/bxtool.php" clone-fix 2>&1)
 	if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
-		log "клон $dst: clone-fix: $out"; ui_error "Перенастройка копии не прошла:"; sed 's/<[^>]*>//g' <<<"$out" | tail -n 5 >&2; return 1
+		log "клон $dst: clone-fix: $out"; event site.clone "$dst" fail "клон $src → $dst: перенастройка не прошла"; ui_error "Перенастройка копии не прошла:"; sed 's/<[^>]*>//g' <<<"$out" | tail -n 5 >&2; return 1
 	fi
 	sed '$d' <<<"$out"
 	conf_set FINISHED "$(date +%F)" "$(site_conf "$dst")"
 	site_finish "$dst" >/dev/null || ui_warn "site finish для $dst не прошёл, запустите его вручную"
-	log "клон $src → $dst"
+	event site.clone "$dst" ok "клон $src → $dst"
 	ui_success "Сайт $dst — копия $src со своей базой, кешем и cron"
 	ui_info "Копия тоже отправляет письма, через этот сервер. Если она для проверок, отключите отправку в настройках главного модуля."
 }

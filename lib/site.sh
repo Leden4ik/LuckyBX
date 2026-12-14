@@ -233,7 +233,7 @@ site_add() {
 	conf_set DISTRO "$distro" "$f"
 	# Битрикс обращается к себе по своему домену; пока DNS не настроен или смотрит на старый сервер, это не работает
 	site_hosts_add "$d"
-	log "сайт $d создан: php $php, база ${db:-общая с $link}, дистрибутив $distro"
+	event site.add "$d" ok "сайт $d создан: php $php, база ${db:-общая с $link}, дистрибутив $distro"
 	ui_success "Сайт $d создан"
 	site_info "$d"
 	echo
@@ -389,7 +389,7 @@ site_opt_set() {
 				sed -i '/^define("BX_CRONTAB_SUPPORT", true);$/d' "$dbconn"
 			fi ;;
 	esac
-	log "сайт $d: $o = $v"
+	event site.option "$d" ok "сайт $d: $o = $v"
 	ui_success "$d: ${SITE_OPT_TITLE[$o]} — $([[ $v == y ]] && echo включено || echo выключено)"
 }
 
@@ -425,7 +425,7 @@ site_cache() {
 		out=$(runuser -u "$BX_USER" -- env BXROOT="$base/www" BXDOMAIN="$d" "$(php_bin "$(site_get "$d" PHP)")" \
 			"$LBX_CODE/tools/bxtool.php" "$([[ $v == redis ]] && echo cache-redis || echo cache-off)" 2>&1)
 		if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
-			log "сайт $d: кеш $v: $out"
+			log "сайт $d: кеш $v: $out"; event site.cache "$d" fail "сайт $d: кеш $v не включился"
 			ui_error "Не получилось: $(tail -n 1 <<<"$out")"
 			return 1
 		fi
@@ -437,7 +437,7 @@ site_cache() {
 			&& ui_warn "В bitrix/.settings_extra.php у сайта свой кеш: он важнее .settings.php, Битрикс возьмёт его"
 	fi
 	conf_set CACHE "$v" "$(site_conf "$d")"
-	log "сайт $d: кеш $v"
+	event site.cache "$d" ok "сайт $d: кеш $v"
 	ui_success "$d: кеш Битрикса $([[ $v == redis ]] && echo 'в Redis' || echo 'в файлах')"
 }
 
@@ -480,7 +480,7 @@ site_finish() {
 	out=$(runuser -u "$BX_USER" -- env BXROOT="$base/www" BXDOMAIN="$d" BXPUSH="$push" BXCACHE="$(site_get "$d" CACHE redis)" \
 		"$bin" "$LBX_CODE/tools/bxtool.php" finish 2>&1)
 	if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
-		log "сайт $d: настройка не прошла: $out"
+		log "сайт $d: настройка не прошла: $out"; event site.finish "$d" fail "сайт $d: настройка после установки не прошла"
 		ui_error "Настройка сайта не прошла:"
 		sed 's/<[^>]*>//g' <<<"$out" | head -n 8 >&2
 		return 1
@@ -496,7 +496,7 @@ site_finish() {
 	# агенты успевают создать служебных пользователей раньше администратора.
 	site_opt_set "$d" cron y >/dev/null || return 1
 	conf_set FINISHED "$(date +%F)" "$(site_conf "$d")"
-	log "сайт $d: настройка после установки выполнена"
+	event site.finish "$d" ok "сайт $d: настройка после установки выполнена"
 	ui_success "Сайт $d настроен"
 	# Битрикс в «Проверке системы» по https подключается сам к себе, PHP самоподписанный сертификат
 	# отвергает, и падают «Работа с сокетами» и ещё десяток тестов за ней, хотя всё в порядке
@@ -548,12 +548,12 @@ site_admin_password() {
 	out=$(runuser -u "$BX_USER" -- env BXROOT="$base/www" BXDOMAIN="$main" BXLOGIN="$login" BXNEWPASS="$pw" \
 		"$bin" "$LBX_CODE/tools/bxtool.php" admin-password 2>&1)
 	if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
-		log "сайт $d: пароль $login не сменён: $out"
+		log "сайт $d: пароль $login не сменён: $out"; event site.admin_password "$d" fail "сайт $d: пароль $login не сменён"
 		ui_error "Пароль не сменён: $(tail -n 1 <<<"$out")"
 		return 1
 	fi
 	sed '$d' <<<"$out"
-	log "сайт $d: пароль администратора $login сменён"
+	event site.admin_password "$d" ok "сайт $d: пароль администратора $login сменён"
 	ui_success "Пароль для $login на $main сменён, блокировка после неудачных попыток входа снята"
 	((gen)) && ui_box_top "Новый пароль" && ui_box_line "$login: $pw" && ui_box_line "Запишите: он нигде не хранится" && ui_box_bottom
 	return 0
@@ -575,7 +575,7 @@ site_db_password() {
 			"$LBX_CODE/tools/bxtool.php" db-password 2>&1)
 		if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then
 			db_cli -e "ALTER USER '$user'@'localhost' IDENTIFIED BY '$old'"
-			log "сайт $d: пароль базы не сменён: $out"
+			log "сайт $d: пароль базы не сменён: $out"; event site.db_password "$d" fail "сайт $d: пароль базы не сменён"
 			ui_error "Не удалось записать пароль в настройки Битрикса, в базе вернул прежний: $(tail -n 1 <<<"$out")"
 			return 1
 		fi
@@ -585,7 +585,7 @@ site_db_password() {
 			&& ui_warn "В bitrix/.settings_extra.php у сайта своё подключение к базе: поменяйте пароль и там"
 	fi
 	conf_set DB_PASS "$pw" "$(site_conf "$d")"
-	log "сайт $d: пароль базы $db сменён"
+	event site.db_password "$d" ok "сайт $d: пароль базы $db сменён"
 	ui_success "Пароль базы $db сменён. Посмотреть: luckybx site info $d"
 }
 
@@ -602,10 +602,10 @@ site_dbfix() {
 	ui_step "Сайт $d: исправляю структуру базы (у портала это несколько минут: проверяется каждая из тысяч таблиц)"
 	out=$(runuser -u "$BX_USER" -- env BXROOT="$base/www" BXDOMAIN="$d" "$(php_bin "$(site_get "$d" PHP)")" \
 		"$LBX_CODE/tools/bxtool.php" dbfix 2>&1)
-	if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then log "сайт $d: dbfix: $out"; return 1; fi
+	if [[ "$(tail -n 1 <<<"$out")" != ok ]]; then log "сайт $d: dbfix: $out"; event site.dbfix "$d" fail "сайт $d: структура базы не исправлена"; return 1; fi
 	sed '$d' <<<"$out"
 	echo "  заняло $(( ($(date +%s) - t0) / 60 )) мин $(( ($(date +%s) - t0) % 60 )) с"
-	log "сайт $d: структура базы исправлена, дамп до исправления $dump"
+	event site.dbfix "$d" ok "сайт $d: структура базы исправлена, дамп до исправления $dump"
 }
 
 # site_del ДОМЕН [purge]: сайт отключается, файлы и дамп базы переезжают в корзину, ничего не стирается.
@@ -653,12 +653,12 @@ site_del() {
 	# индекс поиска удалённого сайта не нужен: он соберётся заново, если сайт вернут
 	site_search_os_drop "$d"
 	if [[ -z "$trash" ]]; then
-		log "сайт $d удалён совсем, без копии"
+		event site.remove "$d" ok "сайт $d удалён совсем, без копии"
 		ui_success "Сайт $d удалён совсем${db:+ вместе с базой $db}"
 		offsite_on && ui_info "Копии сайта вне сервера остались там, где были"
 		return 0
 	fi
-	log "сайт $d удалён, копия в $trash"
+	event site.remove "$d" ok "сайт $d удалён, копия в $trash"
 	if [[ -n "$db" ]]; then ui_success "Сайт $d отключён. Файлы, настройки и дамп базы лежат в $trash"
 	else ui_success "Сайт $d отключён. Файлы и настройки лежат в $trash, база осталась у основного сайта"; fi
 }
@@ -766,7 +766,7 @@ site_trash_clean() {
 		[[ -d "$e" ]] || continue
 		if ((days == 0)) || [[ -n "$(find "$e" -maxdepth 0 -mtime +"$days")" ]]; then rm -rf "$e"; n=$((n + 1)); fi
 	done
-	log "корзина: удалено $n"
+	event trash.clean "" info "корзина: удалено $n"
 	ui_success "Удалено из корзины: $n"
 }
 
@@ -788,7 +788,7 @@ site_php_set() {
 	sleep 1
 	code=$(curl -s -o /dev/null -m 20 -w '%{http_code}' -H "Host: $d" http://127.0.0.1/ 2>/dev/null)
 	if [[ "$code" =~ ^(200|301|302|403|404)$ ]]; then
-		log "сайт $d: PHP $old -> $v"
+		event site.php "$d" ok "сайт $d: PHP $old -> $v"
 		ui_success "$d теперь на PHP $v (ответ $code). Вернуть: luckybx site php $d $old"
 	else
 		ui_error "После переезда сайт отвечает $code, возвращаю PHP $old"
