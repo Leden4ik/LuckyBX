@@ -2,12 +2,14 @@
 # luckybx events: журнал событий (что делалось на сервере и чем кончилось).
 # Пишет его event() из core.sh, здесь только чтение.
 
-# ev_rows С_ЭПОХИ [ДОМЕН]: строки журнала не старше границы, только этого сайта, если он задан
+# ev_rows С_ЭПОХИ [ДОМЕН] [ДО_ЭПОХИ]: строки журнала с ts от С (включительно) до ДО (не включая),
+# только этого сайта, если он задан
 ev_rows() {
 	[[ -f "$LBX_EVENTS" ]] || return 0
-	awk -v since="$1" -v site="$2" '
+	awk -v since="$1" -v site="${2:-}" -v until="${3:-0}" '
 		match($0, /"ts":[0-9]+/) {
-			if (substr($0, RSTART + 5, RLENGTH - 5) + 0 < since + 0) next
+			ts = substr($0, RSTART + 5, RLENGTH - 5) + 0
+			if (ts < since + 0 || (until + 0 > 0 && ts >= until + 0)) next
 			if (site != "" && index($0, "\"site\":\"" site "\"") == 0) next
 			print
 		}' "$LBX_EVENTS"

@@ -31,6 +31,7 @@ lbx_lang="${LBX_LANG:-$(grep -m1 -oP '^LBX_LANG="\K[^"]*' "${LBX_ETC:-/etc/lucky
 . "$LBX_CODE/lib/api.sh"
 . "$LBX_CODE/lib/errors.sh"
 . "$LBX_CODE/lib/events.sh"
+. "$LBX_CODE/lib/cloud.sh"
 . "$LBX_CODE/lib/selfupdate.sh"
 . "$LBX_CODE/lib/wizard.sh"
 
@@ -47,6 +48,9 @@ luckybx $LBX_VERSION
                                    что делалось на сервере: сайты, копии, обновления, проверки
   luckybx notify [email АДРЕС | telegram ТОКЕН ЧАТ | test | off]
                                    куда сообщать о проблемах (проверка идёт сама каждые 15 минут)
+  luckybx cloud connect КОД [--url АДРЕС]
+                                   подключить сервер к кабинету: раз в минуту состояние и события
+  luckybx cloud [status|off]       связь с кабинетом; off: отключить и ничего больше не отправлять
   luckybx lang [ru|en]             язык программы: русский или английский
   luckybx maint run                ночное обслуживание сейчас: сессии, временные файлы, таблицы, обновления
 
@@ -833,6 +837,7 @@ case "${1:-}" in
 	status) if [[ "${2:-}" == --json ]]; then api_status; else cmd_status; fi ;;
 	errors) shift; cmd_errors "$@" ;;
 	events) shift; cmd_events "$@" ;;
+	cloud) shift; cmd_cloud "$@" ;;
 	check) if [[ "${2:-}" == --json ]]; then maint_check_json; else maint_check; fi ;;
 	sphinx-rescue) sphinx_rescue ;;   # запускает systemd, когда Sphinx не поднялся
 	# этап установки отдельным процессом, его зовёт run_stage: здесь set -e в этапе работает

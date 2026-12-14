@@ -100,6 +100,7 @@ maint_collect() {
 	offsite_collect
 	net_dns_collect
 	net_ipv6_collect
+	cloud_collect
 	return 0
 }
 
