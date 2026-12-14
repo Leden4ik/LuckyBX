@@ -1,7 +1,7 @@
 #!/bin/bash
 # Общие вещи: пути, журнал, файл настроек, состояние этапов, пароли, шаблоны.
 
-LBX_VERSION="0.1.1"
+LBX_VERSION="0.1.2"
 LBX_ETC="${LBX_ETC:-/etc/luckybx}"
 LBX_CONF="$LBX_ETC/luckybx.conf"
 LBX_STATE="$LBX_ETC/state"
