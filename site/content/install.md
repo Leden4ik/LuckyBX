@@ -22,6 +22,8 @@ curl -fsSL https://raw.githubusercontent.com/Leden4ik/LuckyBX/main/get.sh | sudo
 
 Команда скачивает последний выпуск с GitHub, проверяет подпись и контрольную сумму, распаковывает его в `/root/luckybx-ВЕРСИЯ` и запускает оттуда `./install.sh`. Если подпись не сходится, ничего не ставится.
 
+В минимальном Debian может не быть curl и sudo. Тогда под root сначала `apt install -y curl`, а команду запускайте без sudo, с `| bash` в конце.
+
 Вручную: скачайте `luckybx-ВЕРСИЯ.tar.gz` со [страницы выпусков](https://github.com/Leden4ik/LuckyBX/releases), распакуйте и запустите в каталоге `./install.sh`.
 
 Сначала установщик спросит язык: русский или английский. Потом задаст шесть вопросов:

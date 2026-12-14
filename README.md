@@ -34,6 +34,8 @@ One command on the server as root:
 
 It downloads the latest release, checks its signature and checksum, unpacks it to /root/luckybx-VERSION and starts the installer. If the signature does not match, nothing gets installed.
 
+A minimal Debian may have neither curl nor sudo. Then as root run `apt install -y curl` first and start the command without sudo, ending with `| bash`.
+
 Or by hand: download luckybx-VERSION.tar.gz from the releases page, unpack it and run ./install.sh inside.
 
 First the installer asks for the language, English or Russian, and it can be changed later in the menu. Then it asks step by step what the server is for, which PHP version to install, which components are needed and whether to create the first site right away. Then it shows the plan and after you confirm it runs it stage by stage. If some stage failed, fix the cause and run install.sh again, it continues from where it stopped.
