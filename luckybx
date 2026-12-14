@@ -28,6 +28,8 @@ lbx_lang="${LBX_LANG:-$(grep -m1 -oP '^LBX_LANG="\K[^"]*' "${LBX_ETC:-/etc/lucky
 . "$LBX_CODE/lib/import.sh"
 . "$LBX_CODE/lib/update.sh"
 . "$LBX_CODE/lib/maint.sh"
+. "$LBX_CODE/lib/api.sh"
+. "$LBX_CODE/lib/errors.sh"
 . "$LBX_CODE/lib/selfupdate.sh"
 . "$LBX_CODE/lib/wizard.sh"
 
@@ -36,15 +38,17 @@ usage() {
 luckybx $LBX_VERSION
 
   luckybx                          меню
-  luckybx status                   службы, версии, сайты
+  luckybx status [--json]          службы, версии, сайты
   luckybx check [--json]           что не так: службы, место, сайты, сертификаты, агенты, бэкапы
+  luckybx errors [ДОМЕН] [--hours N] [--json]
+                                   ошибки PHP, nginx и Битрикса за сутки (или N часов), одинаковые склеены
   luckybx notify [email АДРЕС | telegram ТОКЕН ЧАТ | test | off]
                                    куда сообщать о проблемах (проверка идёт сама каждые 15 минут)
   luckybx lang [ru|en]             язык программы: русский или английский
   luckybx maint run                ночное обслуживание сейчас: сессии, временные файлы, таблицы, обновления
 
 Сайты
-  luckybx site list                список сайтов
+  luckybx site list [--json]       список сайтов
   luckybx site add ДОМЕН [--php 8.4] [--distro ИМЯ] [--alias ИМЯ]
                                    создать сайт: каталоги, база, пул PHP, nginx
   luckybx site add ДОМЕН --link ОСНОВНОЙ
@@ -79,7 +83,7 @@ luckybx $LBX_VERSION
 
 Резервные копии
   luckybx backup run [ДОМЕН]       копия сайта (без домена — всех сайтов): база и файлы без кешей
-  luckybx backup list [ДОМЕН]      список копий
+  luckybx backup list [ДОМЕН] [--json]   список копий
   luckybx backup restore ДОМЕН [КОПИЯ]
                                    вернуть сайт к копии (по умолчанию к последней); сначала сохраняется текущее
   luckybx backup schedule [on ЧЧ:ММ|off]   копии каждый день по таймеру
@@ -183,7 +187,7 @@ cmd_status() {
 cmd_site() {
 	local sub="${1:-list}"; shift || true
 	case "$sub" in
-		list) site_list_show ;;
+		list) if [[ "${1:-}" == --json ]]; then api_site_list; else site_list_show; fi ;;
 		check) site_check "${1:+${1,,}}" ;;
 		php) [[ -n "${2:-}" ]] || { ui_error "Нужно: luckybx site php домен версия"; return 1; }; site_php_set "${1,,}" "$2" ;;
 		admin-ip) [[ -n "${1:-}" ]] || { ui_error "Укажите домен"; return 1; }; site_admin_ip "${1,,}" "${2:-list}" "${3:-}" ;;
@@ -267,7 +271,10 @@ cmd_backup() {
 			elif offsite_on; then cmd_offsite run
 			else backup_run_all; fi ;;
 		offsite) shift; cmd_offsite "$@" ;;
-		list|"") backup_list "${2:+${2,,}}" ;;
+		list|"")
+			if [[ "${2:-}" == --json ]]; then api_backup_list
+			elif [[ "${3:-}" == --json ]]; then api_backup_list "${2,,}"
+			else backup_list "${2:+${2,,}}"; fi ;;
 		restore) [[ -n "${2:-}" ]] || { ui_error "Укажите домен: luckybx backup restore домен [копия]"; return 1; }; backup_restore "${2,,}" "${3:-}" ;;
 		schedule) backup_schedule "${2:-}" "${3:-03:30}" ;;
 		*) ui_error "Неизвестная команда: backup $1"; return 1 ;;
@@ -820,7 +827,8 @@ case "${1:-}" in
 	"") menu_main ;;
 	# вход root в терминал (/etc/profile.d/luckybx.sh): меню, выход из него оставляет в консоли
 	login) menu_main login; echo "Меню снова: luckybx" ;;
-	status) cmd_status ;;
+	status) if [[ "${2:-}" == --json ]]; then api_status; else cmd_status; fi ;;
+	errors) shift; cmd_errors "$@" ;;
 	check) if [[ "${2:-}" == --json ]]; then maint_check_json; else maint_check; fi ;;
 	sphinx-rescue) sphinx_rescue ;;   # запускает systemd, когда Sphinx не поднялся
 	# этап установки отдельным процессом, его зовёт run_stage: здесь set -e в этапе работает
