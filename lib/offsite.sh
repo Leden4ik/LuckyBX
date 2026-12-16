@@ -350,8 +350,8 @@ offsite_restore() {
 	id=$(cut -f1 <<<"$snap"); base=$(site_base "$d")
 	site_exists "$d" || new=y
 	if [[ "${LBX_YES:-0}" != 1 ]]; then
-		if [[ $new == y ]]; then ui_confirm "Создать на этом сервере сайт $d из копии от $(cut -f2 <<<"$snap")?" y || return 0
-		else ui_confirm "Вернуть сайт $d к копии от $(cut -f2 <<<"$snap")? Текущее состояние сначала сохранится отдельной копией." n || return 0; fi
+		if [[ $new == y ]]; then ui_confirm "Создать на этом сервере сайт $d из копии от $(cut -f2 <<<"$snap")?" y || { ui_cancel; return; }
+		else ui_confirm "Вернуть сайт $d к копии от $(cut -f2 <<<"$snap")? Текущее состояние сначала сохранится отдельной копией." n || { ui_cancel; return; }; fi
 	fi
 	# место: скачанное лежит рядом с нынешними файлами, пока не заменит их
 	out=$(rs stats --json --mode restore-size "$id" 2>>"$LBX_LOG")

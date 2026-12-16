@@ -97,7 +97,7 @@ comp_set() { # comp_set ИМЯ y|n
 		search:y)
 			if (($(mem_mb) < OS_MIN_MEM)); then
 				ui_warn "На сервере $(mem_mb) МБ памяти. OpenSearch занимает около 800 МБ, ему нужно от 4 ГБ."
-				[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Всё равно включить?" n || return 0
+				[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Всё равно включить?" n || { ui_cancel; return; }
 			fi
 			conf_set LBX_SEARCH y
 			LBX_FORCE=1 run_stage search || { conf_set LBX_SEARCH n; return 1; }

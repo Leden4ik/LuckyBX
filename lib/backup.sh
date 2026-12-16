@@ -100,7 +100,7 @@ backup_restore() {
 	[[ -n "$id" ]] && bk_file "$dir" files.tar >/dev/null || { ui_error "Нет копии «$id» у сайта $d. Список: luckybx backup list $d"; return 1; }
 	base=$(site_base "$d"); db=$(site_get "$d" DB_NAME)
 	if [[ "${LBX_YES:-0}" != 1 ]]; then
-		ui_confirm "Вернуть сайт $d к копии $id? Текущее состояние сначала сохранится отдельной копией." n || return 0
+		ui_confirm "Вернуть сайт $d к копии $id? Текущее состояние сначала сохранится отдельной копией." n || { ui_cancel; return; }
 	fi
 	backup_run "$d" "before-restore" || { ui_error "Страховочная копия не получилась, восстановление не начинаю"; return 1; }
 	cur="$BACKUP_LAST"

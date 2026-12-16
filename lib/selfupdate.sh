@@ -117,7 +117,7 @@ self_update() {
 		ver="$SU_LATEST"
 	fi
 	su_busy && return 1
-	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Обновить LuckyBX $LBX_VERSION → $ver? Сайты продолжат работать." y || return 0
+	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Обновить LuckyBX $LBX_VERSION → $ver? Сайты продолжат работать." y || { ui_cancel; return; }
 	name="luckybx-$ver.tar.gz"; tmp=$(mktemp -d)
 	ui_step "Скачиваю LuckyBX $ver"
 	for f in "$name" SHA256SUMS SHA256SUMS.sig; do
@@ -147,7 +147,7 @@ su_rollback() {
 	ver=$(su_version_of "$SU_PREV")
 	[[ -n "$ver" ]] || { ui_error "Прошлой версии нет: LuckyBX ещё не обновлялся"; return 1; }
 	su_busy && return 1
-	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Вернуть LuckyBX $ver (сейчас $LBX_VERSION)?" y || return 0
+	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Вернуть LuckyBX $ver (сейчас $LBX_VERSION)?" y || { ui_cancel; return; }
 	tmp=$(mktemp -d)
 	cp -a "$SU_PREV" "$tmp/code" || { ui_error "Прошлая версия не читается"; rm -rf "$tmp"; return 1; }
 	ui_step "Возвращаю LuckyBX $ver"

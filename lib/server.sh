@@ -25,7 +25,7 @@ server_update() {
 	server_push_refresh
 	((n > 0)) || { ui_success "Обновлять нечего"; return 0; }
 	ui_info "Доступно обновлений: $n"
-	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Обновить сейчас? Службы перезапустятся, сайты на несколько секунд могут не ответить." y || return 0
+	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Обновить сейчас? Службы перезапустятся, сайты на несколько секунд могут не ответить." y || { ui_cancel; return; }
 	ui_step "Обновляю пакеты"
 	if [[ $OS_FAMILY == deb ]]; then
 		DEBIAN_FRONTEND=noninteractive apt-get -y -q -o Dpkg::Options::=--force-confold upgrade >>"$LBX_LOG" 2>&1
@@ -54,14 +54,14 @@ server_push_refresh() {
 }
 
 server_shutdown() {
-	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Выключить сервер? Включить его обратно можно только из панели хостера." n || return 0
+	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Выключить сервер? Включить его обратно можно только из панели хостера." n || { ui_cancel; return; }
 	event server.shutdown "" info "выключение по команде"
 	ui_info "Выключаю."
 	systemctl poweroff
 }
 
 server_reboot() {
-	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Перезагрузить сервер? Сайты будут недоступны около минуты." n || return 0
+	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Перезагрузить сервер? Сайты будут недоступны около минуты." n || { ui_cancel; return; }
 	event server.reboot "" info "перезагрузка по команде"
 	ui_info "Перезагружаю. Подключитесь снова через минуту."
 	systemctl reboot
@@ -181,7 +181,7 @@ server_tune() {
 	if [[ "${LBX_YES:-0}" != 1 ]] && ! ui_confirm "Применить?" y; then
 		tar -xPpf "$tmp" 2>>"$LBX_LOG"; rm -f "$tmp"
 		ui_info "Ничего не изменено"
-		return 0
+		return 2
 	fi
 	rm -f "$tmp"
 	local bad=0

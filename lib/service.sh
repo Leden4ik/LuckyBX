@@ -50,7 +50,7 @@ service_do() {
 	[[ -n "$units" ]] || { ui_error "Нет службы «$s». Есть: ${SERVICES[*]}, а также php8.3 и т. п."; return 1; }
 	if [[ $act == stop && "${LBX_YES:-0}" != 1 ]]; then
 		case "$s" in
-			nginx|php|php8.*|db) ui_confirm "Остановить ${SERVICE_TITLE[$s]:-$s}? Сайты перестанут отвечать." n || return 0 ;;
+			nginx|php|php8.*|db) ui_confirm "Остановить ${SERVICE_TITLE[$s]:-$s}? Сайты перестанут отвечать." n || { ui_cancel; return; } ;;
 		esac
 	fi
 	for u in $units; do

@@ -96,7 +96,7 @@ site_import() {
 		fi
 	fi
 	if [[ "${LBX_YES:-0}" != 1 ]]; then
-		ui_confirm "Перенести $([[ $remote == y ]] && echo "$from:$path" || echo "$path") в новый сайт $d (PHP $php)? Старый сервер не меняется." y || return 0
+		ui_confirm "Перенести $([[ $remote == y ]] && echo "$from:$path" || echo "$path") в новый сайт $d (PHP $php)? Старый сервер не меняется." y || { ui_cancel; return; }
 	fi
 
 	site_add "$d" --php "$php" >/dev/null || { ui_error "Не удалось создать сайт $d"; return 1; }

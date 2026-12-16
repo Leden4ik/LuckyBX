@@ -52,3 +52,7 @@ luckybx --yes server update
 
 > [!warn]
 > With the `--yes` key, commands that delete or disable something do not ask either.
+
+Without a terminal and without `--yes` every question gets «no»: the command does nothing and says that `--yes` is needed. This way a script never agrees to something by accident.
+
+The exit code is the same for all commands: 0 done, 1 error, 2 cancelled (a question was answered «no»).

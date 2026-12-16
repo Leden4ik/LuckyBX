@@ -162,7 +162,7 @@ host_fw_kind() {
 }
 host_fw_zones() { { firewall-cmd --get-active-zones 2>/dev/null | grep -v '^[[:space:]]'; firewall-cmd --get-default-zone 2>/dev/null; } | sort -u; }
 
-# правила ufw для порта (в виде «allow 22/tcp», «allow from 1.2.3.4 to any port 22 proto tcp»…)
+# правила ufw для порта (в виде «allow 22/tcp», «allow from 203.0.113.5 to any port 22 proto tcp»…)
 host_ufw_rules() {
 	local p="$1" r
 	while read -r r; do

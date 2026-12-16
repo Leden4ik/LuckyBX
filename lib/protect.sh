@@ -34,7 +34,7 @@ site_admin_ip() { # site_admin_ip ДОМЕН [list|add АДРЕС|del АДРЕС
 				local me; me=$(echo "${SSH_CLIENT:-}" | awk '{print $1}')
 				ui_warn "После этого админка $d откроется только с перечисленных адресов."
 				[[ -n "$me" && "$me" != "$ip" ]] && ui_warn "Вы сейчас подключены с $me, его в списке нет. Добавьте и его, если заходите в админку отсюда."
-				[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Продолжить?" y || return 0
+				[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Продолжить?" y || { ui_cancel; return; }
 			fi
 			conf_set ADMIN_IPS "$(echo $cur $ip)" "$f" ;;
 		del)

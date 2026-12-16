@@ -668,11 +668,12 @@ site_del_ask() {
 	local d="$1" purge="${2:-}"
 	site_exists "$d" || { ui_error "Сайта $d нет"; return 1; }
 	if [[ -z "$purge" ]]; then
-		[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Отключить сайт $d? Его файлы, настройки и дамп базы переедут в корзину, оттуда сайт можно вернуть." n || return 0
+		[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Отключить сайт $d? Его файлы, настройки и дамп базы переедут в корзину, оттуда сайт можно вернуть." n || { ui_cancel; return; }
 	elif [[ "${LBX_YES:-0}" != 1 ]]; then
 		ui_warn "Сайт $d удалится совсем: файлы, база, резервные копии на этом сервере и сертификат. Вернуть его будет нельзя."
+		[[ -t 0 ]] || { ui_warn "Нет терминала. Удалить совсем без вопросов можно с --yes"; ui_cancel; return; }
 		ui_input "Чтобы подтвердить, наберите имя сайта (пусто — отмена)"
-		[[ "${UI_INPUT,,}" == "$d" ]] || { ui_info "Отменено, сайт не тронут"; return 0; }
+		[[ "${UI_INPUT,,}" == "$d" ]] || { ui_info "Отменено, сайт не тронут"; return 2; }
 	fi
 	site_del "$d" "$purge"
 }
@@ -761,7 +762,7 @@ site_trash() {
 site_trash_clean() {
 	local days="${1:-0}" t="$BX_SITES_DIR/.trash" e n=0
 	[[ "$days" =~ ^[0-9]+$ ]] || { ui_error "Число дней: luckybx site trash clean 30"; return 1; }
-	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Удалить из корзины навсегда всё$( ((days)) && echo ", что старше $days дн.")?" n || return 0
+	[[ "${LBX_YES:-0}" == 1 ]] || ui_confirm "Удалить из корзины навсегда всё$( ((days)) && echo ", что старше $days дн.")?" n || { ui_cancel; return; }
 	for e in "$t"/*/; do
 		[[ -d "$e" ]] || continue
 		if ((days == 0)) || [[ -n "$(find "$e" -maxdepth 0 -mtime +"$days")" ]]; then rm -rf "$e"; n=$((n + 1)); fi
