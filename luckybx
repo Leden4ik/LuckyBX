@@ -16,6 +16,7 @@ lbx_lang="${LBX_LANG:-$(grep -m1 -oP '^LBX_LANG="\K[^"]*' "${LBX_ETC:-/etc/lucky
 . "$LBX_CODE/lib/comp.sh"
 . "$LBX_CODE/lib/mail.sh"
 . "$LBX_CODE/lib/server.sh"
+. "$LBX_CODE/lib/host.sh"
 . "$LBX_CODE/lib/net.sh"
 . "$LBX_CODE/lib/phpext.sh"
 . "$LBX_CODE/lib/search.sh"
@@ -114,7 +115,9 @@ luckybx $LBX_VERSION
   luckybx server bitrix-password   пароль пользователя bitrix для SSH и SFTP (файлы всех сайтов)
   luckybx server bitrix-key [КЛЮЧ] добавить ключ SSH пользователю bitrix
   luckybx server timezone [ЗОНА]   часовой пояс сразу в системе, PHP и базе
-  luckybx server hostname [ИМЯ]    имя сервера
+  luckybx server hostname [ИМЯ]    имя сервера: hostname, /etc/hosts, почта
+  luckybx server ssh-port [ПОРТ]   порт SSH с откатом, если по новому порту не зашли за 5 минут
+  luckybx server ssh-port confirm  подтвердить вход по новому порту (из нового окна)
   luckybx server dns [auto|keep|АДРЕСА]
                                    DNS-резолверы: какие отвечают, заменить неработающие, задать свои
   luckybx server ipv6 [auto|prefer4|off|kernel]
@@ -373,6 +376,7 @@ cmd_server() {
 		bitrix-key) bitrix_key "${2:-}" ;;
 		timezone) server_timezone "${2:-}" ;;
 		hostname) server_hostname "${2:-}" ;;
+		ssh-port) shift; server_ssh_port "$@" ;;
 		dns) shift; net_dns_cmd "$@" ;;
 		ipv6) net_ipv6_cmd "${2:-}" ;;
 		tune) server_tune "${2:-}" ;;
@@ -386,7 +390,7 @@ menu_server() {
 		mapfile -t UI_MENU_HEAD < <(server_info | sed 's/^  //' | grep -v -e '^Имя сервера:' -e '^Часовой пояс:')
 		UI_MENU_CLEAR=1; UI_MENU_ZERO="Назад"
 		ui_menu "Сервер" 1 "Обновить пакеты" "Службы: остановить, запустить, перезапустить" "Заново рассчитать настройки под память и ядра" "Обновить LuckyBX$T$LBX_VERSION" "" \
-			"Часовой пояс$T$(os_timezone)" "Имя сервера$T$(hostname -f 2>/dev/null || hostname)" \
+			"Часовой пояс$T$(os_timezone)" "Имя сервера$T$(hostname -f 2>/dev/null || hostname)" "Порт SSH$T$(host_ssh_ports | head -n 1)" \
 			"DNS-резолверы$T$(conf_get LBX_DNS auto)" "IPv6$T$(conf_get LBX_IPV6 auto)" \
 			"Пароль пользователя bitrix (SSH и SFTP)" "Добавить ключ SSH пользователю bitrix" \
 			"Меню при входе в терминал$T$([[ -f "$LOGIN_HOOK" ]] && echo вкл || echo выкл)" "" \
@@ -403,18 +407,19 @@ menu_server() {
 				fi ;;
 			5) ui_input "Часовой пояс" "$(os_timezone)"; server_timezone "$UI_INPUT" ;;
 			6) ui_input "Имя сервера" "$(hostname -f)"; server_hostname "$UI_INPUT" ;;
-			7) ui_clear; net_dns_cmd
+			7) ui_input "Новый порт SSH (1024–65535 лучше всего)" ""; [[ -z "$UI_INPUT" ]] || server_ssh_port "$UI_INPUT" ;;
+			8) ui_clear; net_dns_cmd
 			   if ui_confirm "Заменить неработающие резолверы рабочими?" y; then net_dns_cmd auto; fi ;;
-			8)
+			9)
 				UI_MENU_ZERO="Назад"
 				ui_menu "IPv6" 1 "Как обычно: IPv4 первым, только если IPv6 у хостера не работает" "Всегда IPv4 первым, IPv6 не выключать" \
 					"Выключить IPv6 на интерфейсах (без перезагрузки)" "Выключить IPv6 в ядре (нужна перезагрузка)"
 				case $UI_MENU_CHOICE in 1) net_ipv6_cmd auto ;; 2) net_ipv6_cmd prefer4 ;; 3) net_ipv6_cmd off ;; 4) net_ipv6_cmd kernel ;; *) continue ;; esac ;;
-			9) bitrix_password ;;
-			10) bitrix_key ;;
-			11) if [[ -f "$LOGIN_HOOK" ]]; then login_menu off; else login_menu on; fi ;;
-			12) server_reboot ;;
-			13) server_shutdown ;;
+			10) bitrix_password ;;
+			11) bitrix_key ;;
+			12) if [[ -f "$LOGIN_HOOK" ]]; then login_menu off; else login_menu on; fi ;;
+			13) server_reboot ;;
+			14) server_shutdown ;;
 		esac
 		ui_pause
 	done

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Обслуживание сервера: обновление пакетов, перезагрузка, часовой пояс, имя, настройки под память.
+# Обслуживание сервера: обновление пакетов, перезагрузка, часовой пояс, настройки под память.
+# Имя сервера и порт SSH в lib/host.sh.
 
 server_info() {
 	local tz; tz=$(os_timezone)
@@ -84,18 +85,6 @@ server_timezone() {
 	systemctl restart "$(db_service)"
 	event server.timezone "" ok "часовой пояс $tz"
 	ui_success "Часовой пояс $tz: система, PHP и база"
-}
-
-server_hostname() {
-	local h="${1:-}"
-	[[ -n "$h" ]] || { hostname -f; return 0; }
-	[[ "$h" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { ui_error "Имя сервера: латиница, цифры, точки и дефисы"; return 1; }
-	hostnamectl set-hostname "$h" || return 1
-	grep -q "[[:space:]]$h\b" /etc/hosts || echo "127.0.1.1 $h ${h%%.*}" >>/etc/hosts
-	command -v postconf >/dev/null && postconf -e "myhostname=$h" && systemctl reload postfix 2>/dev/null
-	mail_local_dest
-	event server.hostname "" ok "имя сервера $h"
-	ui_success "Имя сервера: $h"
 }
 
 # --- автонастройка под память и ядра ---------------------------------------------------------------

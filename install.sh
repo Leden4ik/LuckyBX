@@ -32,6 +32,7 @@ fi
 . "$LBX_CODE/lib/comp.sh"
 . "$LBX_CODE/lib/mail.sh"
 . "$LBX_CODE/lib/server.sh"
+. "$LBX_CODE/lib/host.sh"
 . "$LBX_CODE/lib/net.sh"
 . "$LBX_CODE/lib/phpext.sh"
 . "$LBX_CODE/lib/search.sh"
